@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0a0a0b;
+  --color-surface: #121215;
+  --color-elevated: #1a1a1f;
+  --color-line: #26262c;
+  --color-bone: #f4f0e8;
+  --color-muted: #a8a298;
+  --color-signal: #ff5a1f;
+  --color-signal-hover: #ff713d;
+
+  --font-display: "Oswald", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    background-color: #0a0a0b;
+    color: #f4f0e8;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: #0a0a0b;
+    color: #f4f0e8;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  ::selection {
+    background-color: #ff5a1f;
+    color: #0a0a0b;
+  }
+}
+
+/* Subtle editorial film grain overlay */
+.sz-grain::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Architectural grid accent */
+.sz-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(244, 240, 232, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 240, 232, 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* Hide scrollbars cleanly for horizontal filter chips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
