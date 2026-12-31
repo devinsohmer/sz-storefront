@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowUpRight, HeartHandshake, Minus, Plus, Scale } from 'lucide-react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Minus, Plus } from 'lucide-react';
 
 const SOCIAL_CHANNELS = [
   {
@@ -35,227 +34,221 @@ const SOCIAL_CHANNELS = [
   },
 ];
 
-export const BrandStorySection: React.FC = () => {
-  const [itemCount, setItemCount] = useState(2);
-  const [isTexasDrop, setIsTexasDrop] = useState(false);
+/** Marks its words once they reach the reader, the way you would read a bill with a marker in hand. */
+const Ink: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = '', children }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [inked, setInked] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        setInked(true);
+        io.disconnect();
+      },
+      { rootMargin: '0px 0px -30% 0px' },
+    );
+    if (ref.current) io.observe(ref.current);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <span ref={ref} className={`sz-line sz-read ${inked ? 'is-inked' : ''} ${className}`}>
+      {children}
+    </span>
+  );
+};
 
-  const totalPledge = itemCount * 3;
-  const lppShare = isTexasDrop ? itemCount * 1.5 : totalPledge;
-  const tfdpShare = isTexasDrop ? itemCount * 1.5 : 0;
+export const BrandStorySection: React.FC = () => (
+  <div className="sz-desk relative">
+    <div className="sz-torn-end" aria-hidden="true" />
+
+    <section id="mission" className="scroll-mt-10 pt-28 pb-14 sm:pt-36 sm:pb-20">
+      <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:items-center lg:px-8">
+        <div className="lg:col-span-5">
+          <h2 className="font-display text-[4rem] leading-[1.06] font-bold uppercase sm:text-8xl lg:text-[6.25rem]">
+            Wear the <Ink className="text-[#FF5A1F]">argument.</Ink>
+          </h2>
+          <p className="mt-6 text-lg">Rooted in Peace, United in Reform</p>
+        </div>
+
+        <div className="relative lg:col-span-7">
+          <div className="sz-leaf sz-leaf-under" aria-hidden="true" />
+          <div className="sz-leaf relative px-6 py-9 text-[#17130E] sm:px-12 sm:py-14">
+            <p className="font-display text-[1.6rem] leading-[1.32] font-semibold sm:text-[2.1rem]">
+              Schedule Zero is streetwear for people who <Ink>read the bill.</Ink> We turn dry public dockets into sharp,
+              wearable design built to spark real conversations without shouting.
+            </p>
+            <div className="mt-8 grid gap-7 border-t-[3px] border-double border-[#17130E]/60 pt-7 sm:grid-cols-2 sm:gap-10">
+              <div>
+                <h3 className="font-display text-xl font-bold uppercase">One Argument Per Piece</h3>
+                <p className="mt-2 text-base leading-relaxed">
+                  Every graphic starts with <Ink>primary sources:</Ink> statutes, Federal Register filings, ballot text, and
+                  legislative calendars. No filler slogans.
+                </p>
+              </div>
+              <div>
+                <h3 className="font-display text-xl font-bold uppercase">Heavyweight, Made to Order</h3>
+                <p className="mt-2 text-base leading-relaxed">
+                  <Ink>Printed on demand</Ink> through Fourthwall on thick cotton tees, fleece hoodies, and structured caps
+                  so nothing sits in a landfill waiting on hype.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="impact" className="scroll-mt-10 py-14 sm:py-20">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-center lg:px-8">
+        <div className="lg:col-span-6">
+          <h2 className="font-display text-[2.75rem] leading-[1.08] font-bold uppercase sm:text-6xl">$3 per qualifying item</h2>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-[#D9D0C1] sm:text-lg">
+            Every item priced $20 or more pledges $3 directly to reform advocacy. Standard catalog pieces go to Last Prisoner
+            Project. Texas Session drops split $1.50 to Last Prisoner Project and $1.50 to Texas Fair Defense Project. Items
+            under $20 (stickers, bumper stickers, patches, and small prints) are excluded.
+          </p>
+        </div>
+        <div className="lg:col-span-6">
+          <Till />
+        </div>
+      </div>
+    </section>
+
+    <section id="channels" className="scroll-mt-10 overflow-hidden pt-14 sm:pt-20">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+        <div className="lg:col-span-4 lg:pt-10">
+          <h2 className="font-display text-[2.75rem] leading-[1.08] font-bold uppercase sm:text-6xl">Follow the Docket</h2>
+          <p className="mt-5 text-base leading-relaxed text-[#D9D0C1] sm:text-lg">
+            Daily dispatches, policy explainers, and new drop previews.
+          </p>
+        </div>
+        <ul className="sz-drawer lg:col-span-8">
+          {SOCIAL_CHANNELS.map((c, i) => (
+            <li key={c.name}>
+              <a href={c.url} target="_blank" rel="noopener noreferrer" className="sz-folder" style={{ '--i': i % 3 } as React.CSSProperties}>
+                <span className="sz-tab font-display text-xl font-bold uppercase sm:text-2xl">{c.name}</span>
+                <span className="sz-card">
+                  <span className="flex items-center justify-between gap-3 text-lg font-semibold sm:text-xl">
+                    {c.handle}
+                    <ArrowUpRight className="h-6 w-6 shrink-0" aria-hidden="true" />
+                  </span>
+                  <span className="mt-0.5 block text-base">{c.note}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  </div>
+);
+
+const LINE = 30;
+
+/** Each item added feeds one more line out of the till. The newest line and the total stay by the slot. */
+const Till: React.FC = () => {
+  const [count, setCount] = useState(2);
+  const [texas, setTexas] = useState(false);
+  const paper = useRef<HTMLDivElement>(null);
+  const was = useRef(count);
+
+  const total = count * 3;
+  const lpp = texas ? count * 1.5 : total;
+  const tfdp = texas ? count * 1.5 : 0;
+
+  useLayoutEffect(() => {
+    const fed = count - was.current;
+    was.current = count;
+    if (!fed || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    paper.current?.animate([{ transform: `translateY(${fed * LINE}px)` }, { transform: 'none' }], {
+      duration: 260,
+      easing: 'steps(6)',
+    });
+  }, [count]);
 
   return (
-    <>
-      {/* Mission & Manifesto */}
-      <section
-        id="mission"
-        className="scroll-mt-24 border-b border-[#26262C] bg-[#0A0A0B] py-20 sm:py-28"
-      >
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.5 }}
-            className="lg:col-span-5"
-          >
-            <p className="font-mono text-xs tracking-[0.18em] text-[#FF5A1F] uppercase">
-              Manifesto // Docket Series
-            </p>
-            <h2 className="mt-3 font-display text-4xl leading-[0.98] font-bold text-[#F4F0E8] uppercase sm:text-6xl">
-              Wear the
-              <br />
-              <span className="text-[#FF5A1F]">argument.</span>
-            </h2>
-            <p className="mt-5 font-mono text-xs tracking-[0.14em] text-[#A8A298] uppercase">
-              Rooted in Peace, United in Reform
-            </p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.55, delay: 0.08 }}
-            className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-7"
-          >
-            <div className="border border-[#26262C] bg-[#121215] p-6">
-              <Scale className="h-5 w-5 text-[#FF5A1F]" />
-              <h3 className="mt-4 font-display text-xl font-bold text-[#F4F0E8] uppercase">
-                One Argument Per Piece
-              </h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-[#A8A298]">
-                Every graphic starts with primary sources: statutes, Federal Register filings,
-                ballot text, and legislative calendars. No filler slogans.
-              </p>
-            </div>
-
-            <div className="border border-[#26262C] bg-[#121215] p-6">
-              <HeartHandshake className="h-5 w-5 text-[#FF5A1F]" />
-              <h3 className="mt-4 font-display text-xl font-bold text-[#F4F0E8] uppercase">
-                Heavyweight, Made to Order
-              </h3>
-              <p className="mt-2.5 text-sm leading-relaxed text-[#A8A298]">
-                Printed on demand through Fourthwall on thick cotton tees, fleece hoodies, and
-                structured caps so nothing sits in a landfill waiting on hype.
-              </p>
-            </div>
-
-            <div className="border border-[#26262C] bg-[#121215] p-6 sm:col-span-2">
-              <p className="text-base leading-relaxed text-[#F4F0E8]">
-                Schedule Zero is streetwear for people who read the bill. We turn dry public
-                dockets into sharp, wearable design built to spark real conversations without
-                shouting.
-              </p>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Interactive $3 Charity Impact Calculator */}
-      <section
-        id="impact"
-        className="scroll-mt-24 border-b border-[#26262C] bg-[#121215] py-20 sm:py-24"
-      >
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-          <div className="lg:col-span-6">
-            <p className="font-mono text-xs tracking-[0.18em] text-[#FF5A1F] uppercase">
-              Transparency // Charity Pledge
-            </p>
-            <h2 className="mt-3 font-display text-4xl font-bold text-[#F4F0E8] uppercase sm:text-5xl">
-              $3 per qualifying item
-            </h2>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#A8A298] sm:text-base">
-              Every item priced $20 or more pledges $3 directly to reform advocacy. Standard
-              catalog pieces go to Last Prisoner Project. Texas Session drops split $1.50 to Last
-              Prisoner Project and $1.50 to Texas Fair Defense Project. Items under $20 (stickers,
-              bumper stickers, patches, and small prints) are excluded.
-            </p>
-          </div>
-
-          <div className="lg:col-span-6">
-            <div className="border border-[#26262C] bg-[#0A0A0B] p-6 font-mono">
-              <div className="flex items-center justify-between border-b border-dashed border-[#26262C] pb-3 text-[11px] tracking-[0.14em] text-[#A8A298] uppercase">
-                <span>Impact Estimate Receipt</span>
-                <span className="text-[#FF5A1F]">Qualifying ($20+)</span>
-              </div>
-
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <p className="text-[11px] tracking-[0.12em] text-[#A8A298] uppercase">
-                    Qualifying Items
-                  </p>
-                  <div className="mt-2 flex items-center border border-[#26262C] bg-[#121215]">
-                    <button
-                      type="button"
-                      onClick={() => setItemCount((c) => Math.max(1, c - 1))}
-                      aria-label="Decrease estimate items"
-                      className="flex h-9 w-9 cursor-pointer items-center justify-center text-[#A8A298] hover:text-[#F4F0E8]"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="w-10 text-center text-sm font-semibold text-[#F4F0E8]">
-                      {itemCount}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setItemCount((c) => Math.min(20, c + 1))}
-                      aria-label="Increase estimate items"
-                      className="flex h-9 w-9 cursor-pointer items-center justify-center text-[#A8A298] hover:text-[#F4F0E8]"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-[11px] tracking-[0.12em] text-[#A8A298] uppercase">
-                    Collection Type
-                  </p>
-                  <div className="mt-2 flex border border-[#26262C]">
-                    <button
-                      type="button"
-                      onClick={() => setIsTexasDrop(false)}
-                      className={`cursor-pointer px-3 py-2 text-[11px] uppercase transition-colors ${
-                        !isTexasDrop
-                          ? 'bg-[#FF5A1F] font-semibold text-[#0A0A0B]'
-                          : 'bg-[#121215] text-[#A8A298] hover:text-[#F4F0E8]'
-                      }`}
-                    >
-                      Standard
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsTexasDrop(true)}
-                      className={`cursor-pointer px-3 py-2 text-[11px] uppercase transition-colors ${
-                        isTexasDrop
-                          ? 'bg-[#FF5A1F] font-semibold text-[#0A0A0B]'
-                          : 'bg-[#121215] text-[#A8A298] hover:text-[#F4F0E8]'
-                      }`}
-                    >
-                      Texas Session
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-6 space-y-2 border-t border-dashed border-[#26262C] pt-4 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-[#A8A298]">Last Prisoner Project</span>
-                  <span className="text-[#F4F0E8]">${lppShare.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#A8A298]">Texas Fair Defense Project</span>
-                  <span className="text-[#F4F0E8]">${tfdpShare.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between border-t border-[#26262C] pt-3 text-sm font-semibold">
-                  <span className="text-[#F4F0E8] uppercase">Total Pledged</span>
-                  <span className="text-[#FF5A1F]">${totalPledge.toFixed(2)}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Social Ecosystem */}
-      <section id="channels" className="scroll-mt-24 border-b border-[#26262C] bg-[#0A0A0B] py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 border-b border-[#26262C] pb-6 md:flex-row md:items-end">
-            <div>
-              <p className="font-mono text-xs tracking-[0.18em] text-[#FF5A1F] uppercase">
-                Channels // Follow the Docket
-              </p>
-              <h2 className="mt-2 font-display text-4xl font-bold text-[#F4F0E8] uppercase sm:text-5xl">
-                Social Ecosystem
-              </h2>
-            </div>
-            <p className="font-mono text-xs text-[#A8A298]">
-              Daily dispatches, policy explainers, and new drop previews.
-            </p>
-          </div>
-
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {SOCIAL_CHANNELS.map((channel) => (
-              <a
-                key={channel.name}
-                href={channel.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex flex-col border border-[#26262C] bg-[#121215] p-5 transition-colors hover:border-[#FF5A1F]"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-display text-xl font-bold text-[#F4F0E8] uppercase">
-                    {channel.name}
-                  </span>
-                  <ArrowUpRight className="h-4 w-4 text-[#A8A298] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#FF5A1F]" />
-                </div>
-                <span className="mt-1 font-mono text-xs text-[#FF5A1F]">{channel.handle}</span>
-                <p className="mt-3 text-xs leading-relaxed text-[#A8A298]">{channel.note}</p>
-              </a>
+    <div className="mx-auto -mt-6 max-w-[430px] lg:mt-0">
+      <div className="sz-feed">
+        <div ref={paper} className="sz-receipt px-4 pt-7 pb-4 font-mono text-sm sm:px-5 sm:text-[15px] text-[#17130E]">
+          <ul>
+            {Array.from({ length: count }, (_, i) => (
+              <li key={i} className="flex items-center justify-between gap-2 whitespace-nowrap" style={{ height: LINE }}>
+                <span>Item {i + 1}</span>
+                <span>{texas ? '$1.50 LPP + $1.50 TFDP' : '$3.00 LPP'}</span>
+              </li>
             ))}
+          </ul>
+          <dl className="mt-2 border-t-2 border-dashed border-[#17130E]/50 pt-2.5" aria-live="polite">
+            <div className="flex justify-between py-0.5">
+              <dt>Last Prisoner Project</dt>
+              <dd>${lpp.toFixed(2)}</dd>
+            </div>
+            <div className="flex justify-between py-0.5">
+              <dt>Texas Fair Defense Project</dt>
+              <dd>${tfdp.toFixed(2)}</dd>
+            </div>
+            <div className="mt-1.5 flex items-center justify-between text-lg font-semibold whitespace-nowrap sm:text-xl">
+              <dt>Total Pledged</dt>
+              <dd>
+                <span key={total} className="sz-count is-inked">
+                  ${total.toFixed(2)}
+                </span>
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+
+      <div className="sz-till relative px-5 pt-7 pb-5">
+        <p className="flex flex-wrap justify-between gap-x-3 text-[15px] text-[#D9D0C1]">
+          <span className="font-semibold text-[#F4F0E8]">Impact Estimate Receipt</span>
+          <span>Qualifying ($20+)</span>
+        </p>
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-4">
+          <div>
+            <p className="mb-2 text-[15px]" id="till-count">
+              Qualifying Items
+            </p>
+            <div role="group" aria-labelledby="till-count" className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setCount((c) => Math.max(1, c - 1))}
+                aria-label="Decrease estimate items"
+                className="sz-key w-12"
+              >
+                <Minus className="h-5 w-5" />
+              </button>
+              <span className="w-10 text-center font-mono text-xl font-semibold">{count}</span>
+              <button
+                type="button"
+                onClick={() => setCount((c) => Math.min(20, c + 1))}
+                aria-label="Increase estimate items"
+                className="sz-key is-go w-12"
+              >
+                <Plus className="h-5 w-5" />
+              </button>
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-[15px]" id="till-type">
+              Collection Type
+            </p>
+            <div role="group" aria-labelledby="till-type" className="flex gap-1.5">
+              {[false, true].map((tx) => (
+                <button
+                  key={String(tx)}
+                  type="button"
+                  onClick={() => setTexas(tx)}
+                  aria-pressed={texas === tx}
+                  className="sz-key px-3 text-[15px] font-semibold whitespace-nowrap"
+                >
+                  {tx ? 'Texas Session' : 'Standard'}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </section>
-    </>
+      </div>
+    </div>
   );
 };
