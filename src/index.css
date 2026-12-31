@@ -66,6 +66,7 @@
 
 /* ---------- The docket: the torn-off half of the page, with the pieces lying on it ---------- */
 .sz-sheet {
+  display: flow-root;
   background-color: #cbb99c;
   background-image:
     /* folded for the envelope */
