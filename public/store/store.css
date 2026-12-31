@@ -99,11 +99,16 @@ a.header__logo::after { content: "Zero"; margin-left: 0.12em; padding: 0.12em 0.
   .header__logo-container { justify-self: start; }
   .header__nav .header__list { gap: 0 24px; }
 }
+/* tablets: the names don't fit on one line, so they get the phone's menu */
 @media (min-width: 640px) and (max-width: 999px) {
-  .header__grid { height: auto !important; padding: 8px 0 4px !important; }
-  .header--top-center .header__nav { padding-top: 0 !important; margin-top: 0 !important; }
-  .header__socials .header__icon { min-width: 34px; }
+  .header__mobile-menu.hidden\@sm, .drawer.hidden\@sm { display: block !important; }
+  .header__socials.visible\@sm, .header__nav-container.visible\@sm { display: none !important; }
+  .header__grid.header--top-center { grid-template-areas: "left-icons heading icons" !important; grid-template-columns: 1fr auto 1fr !important; }
+  .header__mobile-menu { grid-area: left-icons; justify-self: start; margin-left: -12px; }
 }
+button.header__link { min-height: 44px; }
+.search-header__button, .search-header button { min-width: 44px !important; min-height: 44px !important; display: flex !important; align-items: center; justify-content: center; }
+.search-header__input { min-height: 44px; font-size: 17px !important; }
 @media (hover: hover) { .header__nav .header__link:hover, .header__nav .header__link[aria-current] { background: linear-gradient(#17130e, #17130e) 0 calc(100% - 9px) / 100% 2px no-repeat; } }
 @media (max-width: 639px) {
   .header .wrapper { padding: 0 6px; }
@@ -236,6 +241,7 @@ h1, h2, h3, .h1, .h2 { letter-spacing: -0.005em; }
 #szHeroV2 .sz-lbl { display: none; }
 #szHeroV2 .sz-div { width: 16px; background: var(--sz-swipe) 50% 50% / 100% 100%; background: #ff5a1f; width: 5px; box-shadow: 0 0 12px rgba(0, 0, 0, 0.5); }
 #szHeroV2 .sz-knob { width: 52px; height: 52px; border: 0; color: transparent; background: linear-gradient(to bottom, #ff7a47, #f4531a); box-shadow: 0 1px 0 rgba(255, 220, 190, 0.7) inset, 2px 5px 10px rgba(0, 0, 0, 0.6); }
+#szHeroV2 .sz-knob { font-size: 0; }
 #szHeroV2 .sz-knob::before, #szHeroV2 .sz-knob::after { content: ""; position: absolute; border: solid transparent; border-width: 7px 9px; }
 #szHeroV2 .sz-knob::before { border-right-color: #17130e; left: 5px; } #szHeroV2 .sz-knob::after { border-left-color: #17130e; right: 5px; }
 #szHeroV2 .sz-bar { padding: 4px 4px 0; border: 0; color: var(--sz-bone); background: none; }
@@ -380,6 +386,9 @@ h1, h2, h3, .h1, .h2 { letter-spacing: -0.005em; }
 .cart-container { padding: 70px 0 60px; }
 .tiers { padding: 70px 0 110px; }
 .tiers__heading { font-size: clamp(42px, 6vw, 76px) !important; line-height: 1; }
+.tiers__tier-annual-link, .tiers__alternative-text a, .plan .text-button, .pricing .text-button { display: inline-flex !important; align-items: center; min-height: 44px; font-size: 16px !important; color: #17130e !important; }
+.tiers__tier-title { font-size: 26px !important; } .tiers__tier-price { font-size: 19px !important; } .tiers__tier-price-tax { font-size: 15px; }
+.tile__more-swatches { font-size: 15px !important; }
 .tiers__container .col-grid { border: 0 !important; gap: 28px !important; }
 .tiers__tier, .plan { padding: 26px 22px !important; border: 0 !important; background: linear-gradient(168deg, rgba(255, 244, 220, 0.45), rgba(255, 244, 220, 0.12)) !important; box-shadow: 0 1px 0 rgba(255, 246, 226, 0.6) inset, 2px 3px 4px rgba(26, 13, 3, 0.3), 10px 14px 24px rgba(26, 13, 3, 0.3) !important; border-radius: 0 !important; }
 .template-404 { padding: 110px 0 170px; }
@@ -408,6 +417,7 @@ h1, h2, h3, .h1, .h2 { letter-spacing: -0.005em; }
   #szHeroV2 .sz-h-grid, #szReceiptV2 .sz-rc-grid { grid-template-columns: minmax(0, 1fr); gap: 44px; }
 }
 @media (max-width: 639px) {
+  #szReceiptV2 .sz-rc-stamp { font-size: 30px; }
   #szHeroV2 { padding: 52px 16px 44px !important; }
   #szHeroV2 .sz-h-grid > div:first-child { padding: 30px 22px 32px; }
   #szHeroV2 .sz-h-title { font-size: clamp(50px, 16.2vw, 92px); }
