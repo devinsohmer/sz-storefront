@@ -1,55 +1,70 @@
 import React from 'react';
-import { Mail } from 'lucide-react';
 
-export const Footer: React.FC = () => {
-  return (
-    <footer className="bg-[#0A0A0B] py-12">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-6 w-6 items-center justify-center border border-[#FF5A1F] font-mono text-xs font-semibold text-[#FF5A1F]">
-              0
-            </span>
-            <span className="font-display text-xl font-bold tracking-[0.06em] text-[#F4F0E8] uppercase">
-              Schedule <span className="text-[#FF5A1F]">Zero</span>
-            </span>
-          </div>
-          <p className="mt-3 max-w-md text-sm text-[#A8A298]">
-            Streetwear for people who read the bill. Wear the argument.
-          </p>
-          <p className="mt-1 font-mono text-[11px] tracking-[0.12em] text-[#A8A298]/80 uppercase">
-            Rooted in Peace, United in Reform
-          </p>
-        </div>
+const STORE = 'https://checkout.schedulezero.store';
 
-        <div className="flex flex-col gap-3 font-mono text-xs text-[#A8A298] lg:items-end">
-          <a
-            href="mailto:schedulezerostore@gmail.com"
-            className="inline-flex items-center gap-2 text-[#F4F0E8] transition-colors hover:text-[#FF5A1F]"
-          >
-            <Mail className="h-3.5 w-3.5 text-[#FF5A1F]" />
-            schedulezerostore@gmail.com
-          </a>
-          <div className="flex flex-wrap gap-4 text-[11px] uppercase">
-            <a href="#catalog" className="hover:text-[#F4F0E8]">
-              Catalog
-            </a>
-            <a href="#mission" className="hover:text-[#F4F0E8]">
-              Mission
-            </a>
-            <a href="#impact" className="hover:text-[#F4F0E8]">
-              Impact
-            </a>
-            <a href="#channels" className="hover:text-[#F4F0E8]">
-              Channels
-            </a>
+const LINKS = [
+  {
+    title: 'On this page',
+    links: [
+      ['Catalog', '#catalog'],
+      ['Mission', '#mission'],
+      ['Impact', '#impact'],
+      ['Channels', '#channels'],
+    ],
+  },
+  {
+    title: 'Help',
+    links: [
+      ['Returns & FAQ', `${STORE}/pages/returns-faq`],
+      ['Contact', `${STORE}/contact`],
+      ['Privacy Policy', `${STORE}/pages/privacy-policy`],
+      ['Terms of Service', `${STORE}/pages/terms-of-service`],
+    ],
+  },
+];
+
+/** The front of the drawer the folders stand in, with its label. */
+export const Footer: React.FC = () => (
+  <footer className="sz-front relative text-[#F4F0E8]">
+    <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-9 px-4 pt-12 pb-10 sm:px-6 md:grid-cols-12 md:gap-8 lg:px-8 lg:pt-16">
+      <div className="col-span-2 md:col-span-6">
+        <div className="sz-label max-w-[440px]">
+          <div className="sz-label-card px-6 py-5 text-[#17130E]">
+            <p className="font-display text-[2rem] leading-tight font-bold uppercase">
+              Schedule <span className="sz-line is-inked">Zero</span>
+            </p>
+            <p className="mt-2 text-base leading-relaxed">Streetwear for people who read the bill. Wear the argument.</p>
+            <p className="mt-1 text-base">Rooted in Peace, United in Reform</p>
           </div>
-          <p className="text-[10px] text-[#A8A298]/70">
-            (c) {new Date().getFullYear()} Schedule Zero. Catalog &amp; checkout powered by
-            Fourthwall.
-          </p>
         </div>
       </div>
-    </footer>
-  );
-};
+
+      {LINKS.map((group) => (
+        <nav key={group.title} aria-label={group.title} className="md:col-span-3">
+          <h2 className="font-display text-xl font-bold uppercase">{group.title}</h2>
+          <ul className="mt-1">
+            {group.links.map(([label, href]) => (
+              <li key={href}>
+                <a href={href} className="flex min-h-11 items-center text-base underline-offset-4 hover:underline">
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))}
+
+      <div className="flex flex-wrap items-center justify-between gap-x-8 border-t border-[#F4F0E8]/20 pt-4 text-[15px] col-span-2 md:col-span-12">
+        <a
+          href="mailto:schedulezerostore@gmail.com"
+          className="flex min-h-11 items-center text-base font-semibold underline decoration-[#FF5A1F] decoration-2 underline-offset-[5px]"
+        >
+          schedulezerostore@gmail.com
+        </a>
+        <p className="text-[#D9D0C1]">
+          (c) {new Date().getFullYear()} Schedule Zero. Catalog &amp; checkout powered by Fourthwall.
+        </p>
+      </div>
+    </div>
+  </footer>
+);

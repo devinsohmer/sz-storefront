@@ -432,3 +432,25 @@
 @media (hover: hover) { .sz-folder:hover { transform: translateY(-16px); } }
 @media (min-width: 640px) { .sz-card { padding-inline: 28px; } }
 @media (prefers-reduced-motion: reduce) { .sz-folder, .sz-read { transition: none; } }
+
+/* ---------- Footer: the drawer front ---------- */
+.sz-front {
+  z-index: 1;
+  background:
+    linear-gradient(to bottom, rgba(255, 200, 140, 0.13), rgba(255, 200, 140, 0) 120px),
+    linear-gradient(to bottom, rgba(5, 3, 2, 0), rgba(5, 3, 2, 0.55)),
+    url("/redline/desk.webp") 0 0 / 1024px 768px #150c07;
+  /* the lip catches the lamp, and its shadow falls on the folders behind it */
+  border-top: 9px solid #4a2c1a;
+  box-shadow: 0 -1px 0 #7d5233, 0 -20px 26px rgba(0, 0, 0, 0.55), 0 2px 0 rgba(0, 0, 0, 0.7) inset;
+}
+.sz-label {
+  padding: 11px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #a58f6c, #5b4a33 45%, #8a7452 70%, #43351f);
+  box-shadow: 0 1px 0 rgba(255, 238, 205, 0.6) inset, 0 -1px 0 rgba(0, 0, 0, 0.5) inset, 3px 5px 9px rgba(0, 0, 0, 0.6);
+}
+.sz-label-card {
+  background: linear-gradient(172deg, rgba(26, 13, 3, 0.14), rgba(26, 13, 3, 0) 26px), url("/redline/sheet.webp") 0 0 / 320px 320px #cbb99c;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.6) inset, 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
