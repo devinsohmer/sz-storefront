@@ -362,6 +362,7 @@ h1, h2, h3, .h1, .h2 { letter-spacing: -0.005em; }
 .product-recommendations .section-header-bar { padding-top: 30px !important; }
 .modal__content { background: linear-gradient(172deg, rgba(26, 13, 3, 0) 22%, rgba(26, 13, 3, 0.2)), var(--sz-paper), #cbb99c !important; background-size: auto, 320px 320px !important; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6) !important; }
 .modal__overlay, .modal__background { background: radial-gradient(90% 80% at 34% 30%, rgba(12, 7, 3, 0.7), rgba(5, 3, 2, 0.9)) !important; }
+.modal__content--narrow .modal__title { padding-right: 46px; }
 .modal__close { min-width: 48px; min-height: 48px; display: flex; align-items: center; justify-content: center; }
 .size-chart__image { mix-blend-mode: multiply; }
 @media (max-width: 999px) and (min-width: 640px) { .product__info .product-info { padding-left: 26px !important; } }
