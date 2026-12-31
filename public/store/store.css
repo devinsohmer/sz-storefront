@@ -308,6 +308,12 @@ h1, h2, h3, .h1, .h2 { letter-spacing: -0.005em; }
 .gallery__image-holder .sz-shade { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: brightness(0) blur(10px); opacity: 0.5; transform: translate(9px, 13px); }
 .gallery__slide:nth-child(odd) .gallery__image-holder { transform: rotate(-1.1deg); } .gallery__slide:nth-child(even) .gallery__image-holder { transform: rotate(0.9deg); }
 .product-info__title, .product-info__title * { font-size: clamp(38px, 4.2vw, 60px) !important; line-height: 1 !important; }
+/* choose and buy first, read after */
+.product .product-info { display: flex !important; flex-direction: column; }
+.product .product-info > * { order: 5; min-width: 0; }
+.product .product-info > .product-info__title { order: 1; } .product .product-info > .product-info__prices { order: 2; } .product .product-info > .product-info__promotion-description { order: 3; }
+.product .product-info > .product-info__description { order: 6; margin-top: 26px; } .product .product-info > .product-info__additional-info { order: 7; }
+.product-info__prices > *, .product-info__price { font-size: 25px !important; }
 .product-info__prices { font: 600 25px/1.2 "IBM Plex Mono", monospace !important; }
 .product .product-info__prices::after { font-family: Inter, sans-serif !important; font-size: 16px !important; line-height: 1.5; color: #17130e !important; }
 .product-info__promotion-description, .product-info__promotion-description * { font-size: 15px !important; line-height: 1.5 !important; color: #4a4034 !important; opacity: 1 !important; }
