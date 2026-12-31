@@ -384,6 +384,11 @@ h1, h2, h3, .h1, .h2 { letter-spacing: -0.005em; }
 .cart-totals__amount--subtotal { font-size: 22px !important; }
 .cart .image { overflow: visible !important; } .cart-item__image img, .product-drawer img { filter: drop-shadow(3px 5px 4px rgba(26, 13, 3, 0.45)); }
 
+.search-bar { padding: 44px 0 0 !important; border: 0 !important; }
+.search-bar__form { min-height: 54px; display: flex; align-items: center; background: rgba(255, 246, 226, 0.45); box-shadow: 0 0 0 1px rgba(23, 19, 14, 0.6); padding: 0 10px; }
+.search-bar__form button { min-width: 44px; min-height: 44px; }
+.search-bar input { font-size: 18px !important; }
+
 /* ---------- cart, members, not found ---------- */
 .main--cart { min-height: 60vh; }
 .cart-container { padding: 70px 0 60px; }
