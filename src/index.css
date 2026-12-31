@@ -167,3 +167,80 @@
 @media (prefers-reduced-motion: reduce) {
   .sz-piece img, .sz-torn-ink, .sz-swipe > span, .sz-line { transition: none !important; }
 }
+
+/* ---------- Sheets laid over the page: a product, and the bill ---------- */
+.sz-dim { background: radial-gradient(90% 80% at 34% 30%, rgba(12, 7, 3, 0.7), rgba(5, 3, 2, 0.9)); }
+.sz-paper {
+  background:
+    linear-gradient(172deg, rgba(26, 13, 3, 0) 22%, rgba(26, 13, 3, 0.2)),
+    url("/redline/sheet.webp") 0 0 / 320px 320px #cbb99c;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+}
+/* The bill is torn down its left side, so its light falls off to the right instead. */
+.sz-bill {
+  background-image: linear-gradient(98deg, rgba(26, 13, 3, 0) 15%, rgba(26, 13, 3, 0.17)), url("/redline/sheet.webp");
+}
+.sz-torn-side {
+  position: absolute;
+  inset: 0 auto 0 -39px;
+  width: 40px;
+  background: url("/redline/torn-side.webp") 0 0 / 40px 640px repeat-y;
+  pointer-events: none;
+}
+@media (min-width: 640px) {
+  .sz-torn-side { left: -63px; width: 64px; background-size: 64px 1024px; }
+}
+.sz-buybar { border-top: 1px solid rgba(23, 19, 14, 0.35); }
+
+/* Picked up to read the print: closer to the lamp, so the shadow slides further away. */
+.sz-close { cursor: zoom-in; touch-action: pan-y; }
+.sz-close img { transform-origin: var(--ox, 50%) var(--oy, 40%); user-select: none; -webkit-user-drag: none; }
+.sz-close.is-near { cursor: zoom-out; touch-action: none; z-index: 1; --turn: 0deg !important; }
+.sz-piece.sz-close.is-near .sz-face { transform: scale(2.3); }
+.sz-piece.sz-close.is-near .sz-shadow { transform: translate(26px, 38px) scale(2.3); opacity: 0.3; }
+
+.sz-thumb { padding: 3px 3px 12px; opacity: 0.78; background: url("/redline/swipe.webp") 50% 100% / 0 10px no-repeat; }
+.sz-thumb.is-inked { opacity: 1; background-size: 100% 10px; transition: background-size 0.25s; }
+.sz-size.is-inked { background: url("/redline/swipe.webp") 50% 50% / 112% 150% no-repeat; }
+
+/* Too short to pin the totals or a big title: the whole bill scrolls, and the sheet uses all the height. */
+@media (max-height: 600px) {
+  .sz-bill-body { overflow-y: auto; }
+  .sz-bill-list { flex: none; overflow: visible; }
+}
+@media (max-height: 560px) and (min-width: 768px) {
+  .sz-product { height: calc(100dvh - 44px); margin-top: 44px; align-self: flex-end; }
+  .sz-product h2 { font-size: 1.6rem; }
+  .sz-product .sz-copy { padding-top: 14px; }
+  .sz-product .sz-buybar { padding-block: 8px; }
+}
+
+/* Free shipping: one long pull of the marker along the ruled line. */
+.sz-run { position: relative; height: 16px; border-bottom: 1px solid rgba(23, 19, 14, 0.55); }
+.sz-run > span {
+  position: absolute;
+  inset: 0 -4px -3px;
+  background: url("/redline/swipe.webp") 0 0 / 100% 100% no-repeat;
+  transition: clip-path 0.5s cubic-bezier(0.5, 0.05, 0.2, 1);
+}
+.sz-cut { text-decoration: none; }
+.sz-cut {
+  background-image: linear-gradient(#17130e, #17130e), url("/redline/swipe.webp");
+  background-size: var(--cut, 0%) 2px, 0% 100%;
+  background-position: 0 54%, 0 50%;
+}
+.sz-cut.is-inked { background-size: var(--cut, 0%) 2px, 100% 100%; }
+.sz-ring path {
+  fill: none;
+  stroke: #e8521c;
+  stroke-width: 4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 520;
+  animation: sz-ring 0.6s 0.55s cubic-bezier(0.5, 0.05, 0.3, 1) backwards;
+}
+@keyframes sz-ring { from { stroke-dashoffset: 520; } }
+@media (prefers-reduced-motion: reduce) {
+  .sz-run > span, .sz-thumb { transition: none !important; }
+  .sz-ring path { animation: none; }
+}

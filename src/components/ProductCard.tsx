@@ -8,6 +8,7 @@ import {
   isImpactEligible,
   isVariantInStock,
 } from '../lib/fourthwall';
+import { showsBackFirst } from '../lib/pieces';
 import type { Product, ProductVariant } from '../types/fourthwall';
 
 interface ProductCardProps {
@@ -17,13 +18,6 @@ interface ProductCardProps {
   onQuickView: (product: Product) => void;
 }
 
-/** Pieces whose main print is on the back. Their second photo is that back, so it lies face up. */
-const PRINT_ON_BACK = new Set([
-  'strike-the-schedules-tee-2',
-  '140-days-hoodie-2',
-  'founding-seal-hoodie-2',
-  'the-asterisk-hoodie-2',
-]);
 const SWATCHES = 5;
 /** Nothing put down by hand lands perfectly straight. */
 const TURN = [-1.1, 0.7, -0.5, 1.2, -0.8, 0.4, 1.0];
@@ -55,7 +49,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, index, isTexa
   const inStock = variants.some((v) => isVariantInStock(v));
 
   const photos = lead?.images?.length ? lead.images : product.images;
-  const backFirst = PRINT_ON_BACK.has(product.slug) && photos.length > 1;
+  const backFirst = showsBackFirst(product.slug, photos.length);
   const faceUp = getImageUrl(photos[backFirst ? 1 : 0]);
   const under = backFirst ? getImageUrl(photos[0]) : '';
 

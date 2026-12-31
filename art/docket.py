@@ -22,6 +22,7 @@ torn = np.array([.95, .915, .85])*(.80+.5*f[..., None])
 rgb = tile*(1-k)+torn*k
 rgb *= 1-.16*np.exp(-np.clip(d-core, 0, None)/7)[..., None]*(1-k)     # the sheet dips just behind the tear
 save(np.dstack([rgb, a]), 'torn.webp', 86)
+save(np.rot90(np.dstack([rgb, a])), 'torn-side.webp', 86)     # the same tear, down the left of the bill
 # ink that was struck through before the page tore: sits on the face, never on the white core
 fib = g(r.normal(size=(H, W)), (.7, 14), mode='wrap'); fib /= fib.std()
 low = core+15+line(60, 2.5)+line(5, 1.1)

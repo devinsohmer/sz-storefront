@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { memo, useMemo } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
 import { getProductPriceRange, stripHtml } from '../lib/fourthwall';
 import type { Collection, Product } from '../types/fourthwall';
@@ -42,7 +42,7 @@ const COLLECTION_PRIORITY = [
   'mugs',
 ];
 
-export const CatalogSection: React.FC<CatalogSectionProps> = ({
+const Catalog: React.FC<CatalogSectionProps> = ({
   products,
   collections,
   collectionProductsMap,
@@ -242,3 +242,6 @@ export const CatalogSection: React.FC<CatalogSectionProps> = ({
     </section>
   );
 };
+
+/** Opening a product or the cart must not redraw every piece on the sheet. */
+export const CatalogSection = memo(Catalog);
