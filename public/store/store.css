@@ -389,6 +389,8 @@ h1, h2, h3, .h1, .h2 { letter-spacing: -0.005em; }
 .search-bar__form button { min-width: 44px; min-height: 44px; }
 .search-bar input { font-size: 18px !important; }
 
+.tiers__tier-overlay button { min-height: 44px !important; font-size: 16px !important; }
+
 /* ---------- cart, members, not found ---------- */
 .main--cart { min-height: 60vh; }
 .cart-container { padding: 70px 0 60px; }
