@@ -76,6 +76,12 @@ sticky-header { position: relative; }
 .header__logo-link { position: relative; display: flex !important; align-items: center; min-height: 48px; font: 700 25px/1 Oswald, sans-serif; letter-spacing: 0.005em; text-transform: uppercase; white-space: nowrap; color: #17130e !important; text-decoration: none; }
 .header__logo-link::before { content: "Schedule"; }
 .header__logo-link::after { content: "Zero"; margin-left: 0.12em; padding: 0.12em 0.24em 0.14em; background: var(--sz-swipe) 0 50% / 100% 100% no-repeat; }
+a.header__logo { position: relative; align-items: center; min-height: 48px; font: 700 25px/1 Oswald, sans-serif; text-transform: uppercase; white-space: nowrap; color: #17130e !important; text-decoration: none; }
+a.header__logo::before { content: "Schedule"; }
+a.header__logo::after { content: "Zero"; margin-left: 0.12em; padding: 0.12em 0.24em 0.14em; background: var(--sz-swipe) 0 50% / 100% 100% no-repeat; }
+.header__left-nav { gap: 0 24px; }
+@media (min-width: 640px) { a.header__logo.visible\@sm, .header__left-nav { display: flex !important; } a.header__logo.hidden\@sm { display: none !important; } }
+@media (max-width: 639px) { a.header__logo.hidden\@sm { display: flex !important; font-size: 23px; } }
 .header__logo-image { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; max-height: none !important; opacity: 0; }
 .header__link { padding: 12px 0; font-size: 16px; font-weight: 500; }
 .header__icon { display: flex !important; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; color: #17130e; }
@@ -144,6 +150,16 @@ h1, h2, h3, .h1, .h2 { letter-spacing: -0.005em; }
 .html-formatter p { opacity: 1; }
 .html-formatter a { color: #17130e !important; font-weight: 600; text-decoration: underline; text-decoration-color: #e0440c; text-decoration-thickness: 3px; text-underline-offset: 4px; overflow-wrap: anywhere; }
 @media (hover: hover) { .html-formatter a:hover { background: var(--sz-swipe) 0 50% / 100% 100% no-repeat; text-decoration-color: transparent; } }
+
+/* the ledger page: its bold lines are its headings */
+.rich-text--fw-section-rich-text-179824972879410 strong { display: inline-block; margin-top: 0.7em; font: 700 29px/1.15 Oswald, sans-serif; }
+.rich-text--fw-section-rich-text-179824972879410 p:has(> strong) { margin-bottom: 0.4em; }
+/* a page title that introduces shelves lines up with them */
+.fw-section:has(.rich-text):has(+ .fw-section .collections-list) .rich-text { padding-bottom: 0; }
+.fw-section:has(.rich-text):has(+ .fw-section .collections-list) .container--8 { max-width: 1480px; }
+.fw-section:has(.rich-text) + .fw-section:has(.collections-list) .section-header-bar { padding-top: 34px !important; }
+.fw-section:has(.collections-list) + .fw-section:has(.collections-list) .section-header-bar { padding-top: 10px !important; }
+.page__main:has(.rich-text) .collections-list .section-header-bar__heading { font-size: clamp(30px, 3.4vw, 42px) !important; }
 
 /* ---------- pieces on the paper ---------- */
 .collection-template__grid, .collection__grid, .collections-list__grid { overflow: visible !important; max-width: 1480px; margin: 0 auto; padding: 0 var(--gutter-sm) 70px; }
