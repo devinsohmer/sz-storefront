@@ -244,3 +244,60 @@
   .sz-run > span, .sz-thumb { transition: none !important; }
   .sz-ring path { animation: none; }
 }
+
+/* ---------- Header: lettering on the desk, then a torn strip of the page ---------- */
+.sz-head {
+  color: #f4f0e8;
+  transition: transform 0.3s cubic-bezier(0.3, 0.8, 0.3, 1), color 0.2s;
+  pointer-events: none;
+}
+.sz-head a, .sz-head button, .sz-menu { pointer-events: auto; }
+.sz-head.is-scrolled { transform: translateY(-36px); }
+.sz-head.is-paper { color: #17130e; }
+/* dark behind the lettering until the strip is down */
+.sz-head > div::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -28px;
+  background: linear-gradient(to bottom, rgba(7, 5, 4, 0.94) 45%, rgba(7, 5, 4, 0));
+  transition: opacity 0.3s;
+}
+.sz-head.is-paper > div::before { opacity: 0; }
+.sz-strip {
+  position: absolute;
+  inset: 0;
+  background: url("/redline/sheet.webp") 0 0 / 320px 320px #cbb99c;
+  transform: translateY(-100px);
+  visibility: hidden;
+  transition: transform 0.36s cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0s 0.36s;
+}
+.is-paper .sz-strip { transform: none; visibility: visible; transition-delay: 0s; }
+.sz-strip::before,
+.sz-menu::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 -30px;
+  height: 30px;
+  background: linear-gradient(to bottom, rgba(18, 9, 2, 0.62) 30%, rgba(18, 9, 2, 0));
+}
+.sz-strip::after,
+.sz-menu::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -23px;
+  height: 24px;
+  background: url("/redline/torn.webp") 0 0 / 384px 24px repeat-x;
+  transform: scaleY(-1);
+}
+.sz-menu { background: linear-gradient(172deg, rgba(26, 13, 3, 0) 30%, rgba(26, 13, 3, 0.16)), url("/redline/sheet.webp") 0 -60px / 320px 320px #cbb99c; }
+.sz-zero { color: #ff5a1f; background: url("/redline/swipe.webp") 0 50% / 0% 100% no-repeat; padding: 0 0.22em; margin: 0 -0.1em; }
+.is-paper .sz-zero { color: inherit; background-size: 100% 100%; transition: background-size 0.4s 0.2s cubic-bezier(0.5, 0.05, 0.2, 1); }
+.sz-count { padding: 1px 7px; background: url("/redline/swipe.webp") 0 50% / 0% 100% no-repeat; }
+.sz-count.is-inked { color: #17130e; background-size: 100% 100%; animation: sz-pull 0.4s cubic-bezier(0.5, 0.05, 0.2, 1); }
+@keyframes sz-pull { from { background-size: 0% 100%; } }
+.sz-tap:hover { opacity: 0.72; }
+.sz-head a:focus-visible, .sz-head button:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
+@media (prefers-reduced-motion: reduce) {
+  .sz-head, .sz-head > div::before, .sz-strip, .is-paper .sz-zero { transition: none; }
+  .sz-count.is-inked { animation: none; }
+}
