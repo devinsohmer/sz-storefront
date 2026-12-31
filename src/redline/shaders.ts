@@ -135,7 +135,7 @@ void main(){
   }
 
   // torn edge: the sheet splits and shows its white core
-  float bw = torn*(uSide==0 ? .0085 : .0045)*(.35+1.3*texture(uFibre, vec2(uv.x*.55, uSide==0?.2:.7), 2.).b*texture(uFibre, vec2(uv.x*2.3,.4)).b*2.);
+  float bw = torn*smoothstep(.0,.16,op)*(uSide==0 ? .0085 : .0045)*(.35+1.3*texture(uFibre, vec2(uv.x*.55, uSide==0?.2:.7), 2.).b*texture(uFibre, vec2(uv.x*2.3,.4)).b*2.);
   float core = 1.-smoothstep(bw*.75, bw*1.1+1e-5, d+(fc.b-.5)*.004);
   core *= torn;
   alb = mix(alb, vec3(.93,.90,.84)*(.80+.5*(fc.b-.3)), core);

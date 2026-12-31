@@ -196,7 +196,8 @@ export class Redline {
     let first = this.hits.indexOf(0); if (first < 0) first = BINS;
     const from = HEAD.x0 + (first / BINS) * (HEAD.x1 - HEAD.x0) - (first ? 0.01 : 0);
     this.hintAt = Infinity; this.set('striking');
-    this.auto = { t: 0, from, to: 0.955, dur: Math.max(0.12, dur * (1 - first / BINS)), then: () => this.startTear() }; this.prev = null; this.wake();
+    this.auto = { t: 0, from, to: 0.955, dur: Math.max(0.12, dur * (1 - first / BINS)), then: () => this.startTear() };
+    this.prev = first ? [from, this.ys[first - 1]] : null; this.wake(); // carry on from where the visitor stopped, no gap
   }
   private startTear() { this.setTear(); this.tearT = -0.24; this.pen.liftTo = 0.03; this.set('tearing'); }
   private setTear() {
