@@ -46,7 +46,9 @@ export class Redline {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('no webgl2');
     const load = (f: string) => new Promise<HTMLImageElement>((ok, no) => {
-      const i = new Image(); i.onload = () => i.decode().then(() => ok(i), () => ok(i)); i.onerror = no; i.src = base + f;
+      const i = new Image(); i.onload = () => i.decode().then(() => ok(i), () => ok(i)); i.onerror = no;
+      // through a blob, so the textures count as ours wherever the page is framed
+      fetch(base + f).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(f)))).then((b) => { i.src = URL.createObjectURL(b); }, no);
     });
     const k = tall ? 'tall' : 'wide';
     const [a, b, print, fibre, pen] = await Promise.all([`${k}A.webp`, `${k}B.webp`, 'page.webp', 'paper.webp', 'marker.webp'].map(load));
