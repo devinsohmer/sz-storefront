@@ -20,13 +20,13 @@
     background-color: #0a0a0b;
     color: #f4f0e8;
     font-family: var(--font-sans);
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   body {
     background-color: #0a0a0b;
     color: #f4f0e8;
-    overflow-x: hidden;
+    overflow-x: clip;
     min-height: 100vh;
   }
 
@@ -62,4 +62,395 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* ---------- The docket: the torn-off half of the page, with the pieces lying on it ---------- */
+.sz-sheet {
+  display: flow-root;
+  background-color: #cbb99c;
+  background-image:
+    /* folded for the envelope */
+    linear-gradient(to bottom, rgba(40, 24, 8, 0.16), rgba(40, 24, 8, 0) 3px, rgba(255, 246, 226, 0.2) 4px, rgba(255, 246, 226, 0) 70px, rgba(40, 24, 8, 0) calc(100% - 90px), rgba(40, 24, 8, 0.1)),
+    url("/redline/sheet.webp");
+  background-size: 100% 1130px, 320px 320px;
+  background-position: 0 640px, 0 0;
+}
+.sz-torn,
+.sz-torn-ink {
+  position: absolute;
+  inset: -63px 0 auto;
+  height: 64px;
+  background: url("/redline/torn.webp") 0 0 / 1024px 64px repeat-x;
+  pointer-events: none;
+}
+.sz-torn-ink {
+  background-image: url("/redline/torn-ink.webp");
+  transition: opacity 0.5s 0.5s;
+}
+/* The lamp stays over the reader while the page slides under it. */
+.sz-lamp {
+  position: sticky;
+  top: 0;
+  height: calc(100vh + 63px);
+  margin: -63px 0 -100vh;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 32% 36%, rgba(26, 13, 3, 0) 38%, rgba(26, 13, 3, 0.36) 100%);
+}
+.sz-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px 14px;
+}
+@media (min-width: 640px) {
+  .sz-grid { gap: 52px 28px; }
+}
+@media (min-width: 768px) {
+  .sz-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1152px) {
+  .sz-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.sz-piece {
+  position: relative;
+  display: block;
+  transform: rotate(var(--turn));
+  --lift: 0;
+}
+.sz-piece img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.25s;
+}
+/* Lamp is up and to the left, so the shadow falls down and to the right, and further as the piece is picked up. */
+.sz-piece .sz-shadow {
+  filter: brightness(0) blur(7px);
+  opacity: 0.5;
+  transform: translate(calc(5px + var(--lift) * 10px), calc(8px + var(--lift) * 15px)) scale(calc(1 + var(--lift) * 0.02));
+}
+.sz-piece .sz-face,
+.sz-piece .sz-under {
+  transform: translateY(calc(var(--lift) * -9px)) scale(calc(1 + var(--lift) * 0.035));
+}
+.sz-piece .sz-under { opacity: 0; }
+.sz-piece.is-held { --lift: 1.5; }
+.sz-piece.is-held .sz-shadow { opacity: 0.3; }
+.sz-piece:active { --lift: 0.35; }
+.sz-piece:focus-visible { outline: 3px solid #17130e; outline-offset: 2px; }
+@media (hover: hover) {
+  .sz-piece:hover { --lift: 1; }
+  .sz-piece:hover .sz-shadow { opacity: 0.36; }
+  .sz-piece.has-under:hover .sz-under { opacity: 1; }
+  .sz-piece.has-under:hover .sz-face { opacity: 0; }
+}
+
+/* One pull of the marker. In the cart, or chosen: it stays marked. */
+.sz-swipe > span,
+.sz-line {
+  background: url("/redline/swipe.webp") 0 50% / 0% 100% no-repeat;
+}
+.sz-swipe > span { padding: 7px 10px; margin: 0 -10px; }
+.sz-line {
+  padding: 0.06em 0.3em 0.06em 0.22em;
+  margin-left: -0.22em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.sz-swipe.is-inked > span,
+.sz-line.is-inked {
+  background-size: 100% 100%;
+  transition: background-size 0.45s cubic-bezier(0.5, 0.05, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sz-piece img, .sz-torn-ink, .sz-swipe > span, .sz-line { transition: none !important; }
+}
+
+/* ---------- Sheets laid over the page: a product, and the bill ---------- */
+.sz-dim { background: radial-gradient(90% 80% at 34% 30%, rgba(12, 7, 3, 0.7), rgba(5, 3, 2, 0.9)); }
+.sz-paper {
+  background:
+    linear-gradient(172deg, rgba(26, 13, 3, 0) 22%, rgba(26, 13, 3, 0.2)),
+    url("/redline/sheet.webp") 0 0 / 320px 320px #cbb99c;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+}
+/* The bill is torn down its left side, so its light falls off to the right instead. */
+.sz-bill {
+  background-image: linear-gradient(98deg, rgba(26, 13, 3, 0) 15%, rgba(26, 13, 3, 0.17)), url("/redline/sheet.webp");
+}
+.sz-torn-side {
+  position: absolute;
+  inset: 0 auto 0 -39px;
+  width: 40px;
+  background: url("/redline/torn-side.webp") 0 0 / 40px 640px repeat-y;
+  pointer-events: none;
+}
+@media (min-width: 640px) {
+  .sz-torn-side { left: -63px; width: 64px; background-size: 64px 1024px; }
+}
+.sz-buybar { border-top: 1px solid rgba(23, 19, 14, 0.35); }
+
+/* Picked up to read the print: closer to the lamp, so the shadow slides further away. */
+.sz-close { cursor: zoom-in; touch-action: pan-y; }
+.sz-close img { transform-origin: var(--ox, 50%) var(--oy, 40%); user-select: none; -webkit-user-drag: none; }
+.sz-close.is-near { cursor: zoom-out; touch-action: none; z-index: 1; --turn: 0deg !important; }
+.sz-piece.sz-close.is-near .sz-face { transform: scale(2.3); }
+.sz-piece.sz-close.is-near .sz-shadow { transform: translate(26px, 38px) scale(2.3); opacity: 0.3; }
+
+.sz-thumb { padding: 3px 3px 12px; opacity: 0.78; background: url("/redline/swipe.webp") 50% 100% / 0 10px no-repeat; }
+.sz-thumb.is-inked { opacity: 1; background-size: 100% 10px; transition: background-size 0.25s; }
+.sz-size.is-inked { background: url("/redline/swipe.webp") 50% 50% / 112% 150% no-repeat; }
+
+/* Too short to pin the totals or a big title: the whole bill scrolls, and the sheet uses all the height. */
+@media (max-height: 600px) {
+  .sz-bill-body { overflow-y: auto; }
+  .sz-bill-list { flex: none; overflow: visible; }
+}
+@media (max-height: 560px) and (min-width: 768px) {
+  .sz-product { height: calc(100dvh - 44px); margin-top: 44px; align-self: flex-end; }
+  .sz-product h2 { font-size: 1.6rem; }
+  .sz-product .sz-copy { padding-top: 14px; }
+  .sz-product .sz-buybar { padding-block: 8px; }
+}
+
+/* Free shipping: one long pull of the marker along the ruled line. */
+.sz-run { position: relative; height: 16px; border-bottom: 1px solid rgba(23, 19, 14, 0.55); }
+.sz-run > span {
+  position: absolute;
+  inset: 0 -4px -3px;
+  background: url("/redline/swipe.webp") 0 0 / 100% 100% no-repeat;
+  transition: clip-path 0.5s cubic-bezier(0.5, 0.05, 0.2, 1);
+}
+.sz-cut { text-decoration: none; }
+.sz-cut {
+  background-image: linear-gradient(#17130e, #17130e), url("/redline/swipe.webp");
+  background-size: var(--cut, 0%) 2px, 0% 100%;
+  background-position: 0 54%, 0 50%;
+}
+.sz-cut.is-inked { background-size: var(--cut, 0%) 2px, 100% 100%; }
+.sz-ring path {
+  fill: none;
+  stroke: #e8521c;
+  stroke-width: 4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 520;
+  animation: sz-ring 0.6s 0.55s cubic-bezier(0.5, 0.05, 0.3, 1) backwards;
+}
+@keyframes sz-ring { from { stroke-dashoffset: 520; } }
+@media (prefers-reduced-motion: reduce) {
+  .sz-run > span, .sz-thumb { transition: none !important; }
+  .sz-ring path { animation: none; }
+}
+
+/* ---------- Header: lettering on the desk, then a torn strip of the page ---------- */
+.sz-head {
+  color: #f4f0e8;
+  transition: transform 0.3s cubic-bezier(0.3, 0.8, 0.3, 1), color 0.2s;
+  pointer-events: none;
+}
+.sz-head a, .sz-head button, .sz-menu { pointer-events: auto; }
+.sz-head.is-scrolled { transform: translateY(-36px); }
+.sz-head.is-paper { color: #17130e; }
+/* dark behind the lettering until the strip is down */
+.sz-head > div::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -28px;
+  background: linear-gradient(to bottom, rgba(7, 5, 4, 0.94) 45%, rgba(7, 5, 4, 0));
+  transition: opacity 0.3s;
+}
+.sz-head.is-paper > div::before { opacity: 0; }
+.sz-strip {
+  position: absolute;
+  inset: 0;
+  background: url("/redline/sheet.webp") 0 0 / 320px 320px #cbb99c;
+  transform: translateY(-100px);
+  visibility: hidden;
+  transition: transform 0.36s cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0s 0.36s;
+}
+.is-paper .sz-strip { transform: none; visibility: visible; transition-delay: 0s; }
+.sz-strip::before,
+.sz-menu::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 -30px;
+  height: 30px;
+  background: linear-gradient(to bottom, rgba(18, 9, 2, 0.62) 30%, rgba(18, 9, 2, 0));
+}
+.sz-strip::after,
+.sz-menu::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -23px;
+  height: 24px;
+  background: url("/redline/torn.webp") 0 0 / 384px 24px repeat-x;
+  transform: scaleY(-1);
+}
+.sz-menu { background: linear-gradient(172deg, rgba(26, 13, 3, 0) 30%, rgba(26, 13, 3, 0.16)), url("/redline/sheet.webp") 0 -60px / 320px 320px #cbb99c; }
+.sz-zero { color: #ff5a1f; background: url("/redline/swipe.webp") 0 50% / 0% 100% no-repeat; padding: 0 0.22em; margin: 0 -0.1em; }
+.is-paper .sz-zero { color: inherit; background-size: 100% 100%; transition: background-size 0.4s 0.2s cubic-bezier(0.5, 0.05, 0.2, 1); }
+.sz-count { padding: 1px 7px; background: url("/redline/swipe.webp") 0 50% / 0% 100% no-repeat; }
+.sz-count.is-inked { color: #17130e; background-size: 100% 100%; animation: sz-pull 0.4s cubic-bezier(0.5, 0.05, 0.2, 1); }
+@keyframes sz-pull { from { background-size: 0% 100%; } }
+.sz-tap:hover { opacity: 0.72; }
+.sz-head a:focus-visible, .sz-head button:focus-visible { outline: 3px solid currentColor; outline-offset: -3px; }
+@media (prefers-reduced-motion: reduce) {
+  .sz-head, .sz-head > div::before, .sz-strip, .is-paper .sz-zero { transition: none; }
+  .sz-count.is-inked { animation: none; }
+}
+
+/* ---------- Under the docket: the desk itself ---------- */
+.sz-desk {
+  color: #f4f0e8;
+  background:
+    radial-gradient(70% 900px at 24% 420px, rgba(255, 190, 120, 0.13), rgba(255, 190, 120, 0) 70%),
+    linear-gradient(to bottom, rgba(5, 3, 2, 0.12), rgba(5, 3, 2, 0.5)),
+    url("/redline/desk.webp") 0 0 / 1024px 768px #150c07;
+}
+.sz-torn-end { position: absolute; inset: -1px 0 auto; height: 64px; pointer-events: none; }
+.sz-torn-end::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -34px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8) 45%, rgba(0, 0, 0, 0));
+}
+.sz-torn-end::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/redline/torn.webp") 300px 0 / 1024px 64px repeat-x;
+  transform: scaleY(-1);
+}
+/* Ink that lands as the words are read. Orange lettering turns dark once the marker is over it. */
+.sz-read { margin-right: -0.3em; transition: color 0.25s 0.15s; }
+.sz-read.is-inked { color: #17130e; }
+
+/* A loose page, with one more under it. */
+.sz-leaf {
+  background:
+    linear-gradient(168deg, rgba(255, 244, 220, 0.16), rgba(26, 13, 3, 0) 35%, rgba(26, 13, 3, 0.2)),
+    url("/redline/sheet.webp") 0 0 / 320px 320px #cbb99c;
+  box-shadow: 0 1px 0 rgba(255, 246, 226, 0.5) inset, 3px 4px 5px rgba(0, 0, 0, 0.5), 22px 30px 46px rgba(0, 0, 0, 0.62);
+  transform: rotate(-0.6deg);
+}
+.sz-leaf-under { position: absolute; inset: 0; transform: rotate(1.5deg) translate(5px, 6px); filter: brightness(0.86); }
+
+/* The till: paper comes up out of the slot. */
+.sz-feed {
+  display: flex;
+  height: 340px;
+  align-items: flex-end;
+  overflow: hidden;
+  padding: 0 28px 0 12px;
+  mask-image: linear-gradient(to bottom, transparent, #000 56px);
+}
+.sz-receipt {
+  position: relative;
+  width: 100%;
+  background:
+    linear-gradient(to right, rgba(30, 20, 10, 0.16), rgba(30, 20, 10, 0) 7% 90%, rgba(30, 20, 10, 0.2)),
+    linear-gradient(to top, rgba(20, 12, 5, 0.42), rgba(20, 12, 5, 0) 46px),
+    url("/redline/receipt.webp") 0 0 / 256px 256px #ece9e2;
+  box-shadow: 12px 10px 22px rgba(0, 0, 0, 0.6);
+}
+/* the cutter's teeth */
+.sz-receipt::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0 auto;
+  height: 7px;
+  background: conic-gradient(from 135deg at 50% 0, #ddd9d0 90deg, transparent 0) 0 0 / 12px 7px repeat-x;
+}
+.sz-till {
+  z-index: 1;
+  border-radius: 10px;
+  background: linear-gradient(to bottom, #3b3430, #231e1b 14%, #1b1715 80%, #110e0c);
+  box-shadow: 0 1px 0 rgba(255, 226, 190, 0.32) inset, 0 -1px 0 rgba(0, 0, 0, 0.6) inset, 4px 6px 8px rgba(0, 0, 0, 0.55), 26px 34px 50px rgba(0, 0, 0, 0.62);
+}
+.sz-till::before {
+  content: "";
+  position: absolute;
+  inset: 9px 24px auto 8px;
+  height: 7px;
+  border-radius: 4px;
+  background: #050403;
+  box-shadow: 0 1px 0 rgba(255, 226, 190, 0.22), 0 2px 3px #000 inset;
+}
+.sz-key {
+  display: flex;
+  height: 48px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  color: #f4f0e8;
+  background: linear-gradient(to bottom, #554c46, #3a332f);
+  box-shadow: 0 1px 0 rgba(255, 236, 210, 0.35) inset, 0 4px 0 #0d0a09, 0 6px 8px rgba(0, 0, 0, 0.5);
+}
+.sz-key.is-go, .sz-key[aria-pressed="true"] { color: #17130e; background: linear-gradient(to bottom, #ff7a47, #f4531a); }
+.sz-key:active, .sz-key[aria-pressed="true"] { transform: translateY(3px); box-shadow: 0 1px 0 rgba(255, 236, 210, 0.35) inset, 0 1px 0 #0d0a09, 0 2px 3px rgba(0, 0, 0, 0.5); }
+.sz-key:focus-visible { outline: 3px solid #f4f0e8; outline-offset: 3px; }
+
+/* Folders standing in a drawer. Reach for one and it comes up. */
+.sz-drawer { margin-bottom: -50px; }
+.sz-folder {
+  position: relative;
+  display: block;
+  color: #17130e;
+  transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+  outline: none;
+}
+.sz-drawer li + li { margin-top: -66px; }
+.sz-tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 36%;
+  height: 50px;
+  margin-left: calc(2% + var(--i) * 30%);
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px 9px 0 0;
+}
+.sz-tab, .sz-card { background: linear-gradient(to bottom, rgba(255, 240, 205, 0.3), rgba(255, 240, 205, 0) 26px), url("/redline/folder.webp") 0 0 / 300px 300px #cca76f; }
+.sz-tab { box-shadow: 0 1px 0 rgba(255, 246, 222, 0.7) inset, 5px -2px 9px rgba(0, 0, 0, 0.3); }
+.sz-card {
+  position: relative;
+  display: block;
+  min-height: 172px;
+  padding: 16px 20px 84px;
+  border-radius: 7px 7px 0 0;
+  box-shadow: 0 1px 0 rgba(255, 246, 222, 0.75) inset, 0 -9px 18px rgba(30, 14, 2, 0.42);
+}
+/* the crease runs clean from tab to card */
+.sz-tab::after { content: ""; position: absolute; z-index: 1; inset: auto 1px -3px; height: 5px; background: inherit; background-position: 0 -45px; }
+.sz-folder:focus-visible .sz-card { outline: 3px solid #17130e; outline-offset: -6px; }
+.sz-folder:active { transform: translateY(-6px); }
+@media (hover: hover) { .sz-folder:hover { transform: translateY(-16px); } }
+@media (min-width: 640px) { .sz-card { padding-inline: 28px; } }
+@media (prefers-reduced-motion: reduce) { .sz-folder, .sz-read { transition: none; } }
+
+/* ---------- Footer: the drawer front ---------- */
+.sz-front {
+  z-index: 1;
+  background:
+    linear-gradient(to bottom, rgba(255, 200, 140, 0.13), rgba(255, 200, 140, 0) 120px),
+    linear-gradient(to bottom, rgba(5, 3, 2, 0), rgba(5, 3, 2, 0.55)),
+    url("/redline/desk.webp") 0 0 / 1024px 768px #150c07;
+  /* the lip catches the lamp, and its shadow falls on the folders behind it */
+  border-top: 9px solid #4a2c1a;
+  box-shadow: 0 -1px 0 #7d5233, 0 -20px 26px rgba(0, 0, 0, 0.55), 0 2px 0 rgba(0, 0, 0, 0.7) inset;
+}
+.sz-label {
+  padding: 11px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #a58f6c, #5b4a33 45%, #8a7452 70%, #43351f);
+  box-shadow: 0 1px 0 rgba(255, 238, 205, 0.6) inset, 0 -1px 0 rgba(0, 0, 0, 0.5) inset, 3px 5px 9px rgba(0, 0, 0, 0.6);
+}
+.sz-label-card {
+  background: linear-gradient(172deg, rgba(26, 13, 3, 0.14), rgba(26, 13, 3, 0) 26px), url("/redline/sheet.webp") 0 0 / 320px 320px #cbb99c;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.6) inset, 0 0 0 1px rgba(0, 0, 0, 0.5);
 }

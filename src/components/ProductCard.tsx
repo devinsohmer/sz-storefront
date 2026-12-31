@@ -1,6 +1,4 @@
-import React, { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Check, Eye, Plus } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useCart } from '../context/CartContext';
 import {
   formatMoney,
@@ -10,282 +8,183 @@ import {
   isImpactEligible,
   isVariantInStock,
 } from '../lib/fourthwall';
+import { showsBackFirst } from '../lib/pieces';
 import type { Product, ProductVariant } from '../types/fourthwall';
 
 interface ProductCardProps {
   product: Product;
+  index: number;
   isTexasSession?: boolean;
   onQuickView: (product: Product) => void;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({
-  product,
-  isTexasSession = false,
-  onQuickView,
-}) => {
-  const { addItem } = useCart();
+const SWATCHES = 5;
+/** Nothing put down by hand lands perfectly straight. */
+const TURN = [-1.1, 0.7, -0.5, 1.2, -0.8, 0.4, 1.0];
+
+export const ProductCard: React.FC<ProductCardProps> = ({ product, index, isTexasSession = false, onQuickView }) => {
+  const { addItem, openCart, cart, variantMeta } = useCart();
   const colors = useMemo(() => getUniqueColors(product), [product]);
   const [selectedColor, setSelectedColor] = useState<string | null>(colors[0]?.name ?? null);
-
-  const sizes = useMemo(
-    () => getUniqueSizes(product, selectedColor),
-    [product, selectedColor],
-  );
-  const [selectedSize, setSelectedSize] = useState<string | null>(sizes[0] ?? null);
-  const [isHovered, setIsHovered] = useState(false);
-  const [justAdded, setJustAdded] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [adding, setAdding] = useState(false);
+  const pieceRef = useRef<HTMLButtonElement>(null);
+  const trayRef = useRef<HTMLDivElement>(null);
 
-  const activeVariant: ProductVariant | undefined = useMemo(() => {
-    const exact = product.variants.find((v) => {
-      const colorOk = !selectedColor || v.attributes?.color?.name === selectedColor;
-      const sizeOk = !selectedSize || v.attributes?.size?.name === selectedSize;
-      return colorOk && sizeOk;
-    });
-    if (exact) return exact;
-    const colorMatch = product.variants.find(
-      (v) => !selectedColor || v.attributes?.color?.name === selectedColor,
+  const variants = useMemo(
+    () => product.variants.filter((v) => !selectedColor || v.attributes?.color?.name === selectedColor),
+    [product.variants, selectedColor],
+  );
+  const bySize = useMemo(
+    () =>
+      getUniqueSizes(product, selectedColor).map((size) => ({
+        size,
+        variant: variants.find((v) => v.attributes?.size?.name === size),
+      })),
+    [product, selectedColor, variants],
+  );
+  const lead: ProductVariant | undefined = variants[0] ?? product.variants[0];
+  const price = lead?.unitPrice?.value ?? 0;
+  const currency = lead?.unitPrice?.currency ?? 'USD';
+  const inStock = variants.some((v) => isVariantInStock(v));
+
+  const photos = lead?.images?.length ? lead.images : product.images;
+  const backFirst = showsBackFirst(product.slug, photos.length);
+  const faceUp = getImageUrl(photos[backFirst ? 1 : 0]);
+  const under = backFirst ? getImageUrl(photos[0]) : '';
+
+  const inCart = Boolean(
+    cart?.items.some((i) => (i.variant.product?.id ?? variantMeta[i.variant.id]?.productId) === product.id),
+  );
+
+  // Each piece is set down as it first comes into view. Only its height off the page moves, so it is never hidden.
+  useEffect(() => {
+    const el = pieceRef.current;
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches || el.getBoundingClientRect().top < innerHeight) return;
+    el.classList.add('is-held');
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        el.classList.remove('is-held');
+        io.disconnect();
+      },
+      { rootMargin: '0px 0px -12% 0px' },
     );
-    return colorMatch ?? product.variants[0];
-  }, [product.variants, selectedColor, selectedSize]);
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
-  const primaryImage = useMemo(() => {
-    const variantImg = activeVariant?.images?.[0];
-    return getImageUrl(variantImg ?? product.images[0]);
-  }, [activeVariant, product.images]);
+  useEffect(() => {
+    if (picking) trayRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])')?.focus({ preventScroll: true });
+  }, [picking]);
 
-  const secondaryImage = useMemo(() => {
-    if (activeVariant?.images && activeVariant.images.length > 1) {
-      return getImageUrl(activeVariant.images[1]);
-    }
-    if (product.images.length > 1) {
-      const alt = product.images.find((img) => getImageUrl(img) !== primaryImage);
-      return alt ? getImageUrl(alt) : '';
-    }
-    return '';
-  }, [activeVariant, primaryImage, product.images]);
-
-  const inStock = isVariantInStock(activeVariant);
-  const priceValue = activeVariant?.unitPrice?.value ?? 0;
-  const currency = activeVariant?.unitPrice?.currency ?? 'USD';
-  const impactEligible = isImpactEligible(priceValue);
-
-  const handleColorSelect = (colorName: string) => {
-    setSelectedColor(colorName);
-    const nextSizes = getUniqueSizes(product, colorName);
-    if (nextSizes.length > 0 && (!selectedSize || !nextSizes.includes(selectedSize))) {
-      setSelectedSize(nextSizes[0]);
-    }
-  };
-
-  const handleQuickAdd = async (event: React.MouseEvent) => {
-    event.stopPropagation();
-    if (!activeVariant || !inStock || adding) return;
+  const add = async (variant?: ProductVariant) => {
+    if (!variant || !isVariantInStock(variant) || adding) return;
     setAdding(true);
     try {
-      await addItem(product, activeVariant, 1, {
-        openDrawer: true,
-        isTexasSession,
-      });
-      setJustAdded(true);
-      setTimeout(() => setJustAdded(false), 1600);
+      await addItem(product, variant, 1, { openDrawer: false, isTexasSession });
+      setPicking(false);
+      // let the ink land before the cart slides over it
+      setTimeout(openCart, inCart ? 0 : 620);
     } finally {
       setAdding(false);
     }
   };
 
   return (
-    <motion.article
-      layout
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.96 }}
-      transition={{ duration: 0.3 }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      className="group flex flex-col border border-[#26262C] bg-[#121215] transition-colors duration-300 hover:border-[#FF5A1F]/60"
-    >
-      {/* Image Frame */}
-      <div
+    <article className="flex min-w-0 flex-col">
+      <button
+        ref={pieceRef}
+        type="button"
         onClick={() => onQuickView(product)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onQuickView(product);
-          }
-        }}
-        role="button"
-        tabIndex={0}
         aria-label={`View details for ${product.name}`}
-        className="relative aspect-[4/5] w-full cursor-pointer overflow-hidden bg-[#1A1A1F] focus:outline-none"
+        className={`sz-piece aspect-[4/5] w-full cursor-pointer ${under ? 'has-under' : ''}`}
+        style={{ '--turn': `${TURN[index % TURN.length]}deg` } as React.CSSProperties}
       >
-        {primaryImage && (
-          <img
-            src={primaryImage}
-            alt={product.name}
-            loading="lazy"
-            className={`absolute inset-0 h-full w-full object-cover object-center transition-all duration-500 ${
-              isHovered && secondaryImage ? 'scale-105 opacity-0' : 'scale-100 opacity-100 group-hover:scale-105'
-            }`}
-          />
+        {faceUp && (
+          <>
+            <img src={faceUp} alt="" loading="lazy" decoding="async" className="sz-shadow" />
+            <img src={faceUp} alt={product.name} loading="lazy" decoding="async" className="sz-face" />
+            {under && <img src={under} alt="" loading="lazy" decoding="async" className="sz-under" />}
+          </>
         )}
-        {secondaryImage && (
-          <img
-            src={secondaryImage}
-            alt={`${product.name} alternate view`}
-            loading="lazy"
-            className={`absolute inset-0 h-full w-full object-cover object-center transition-all duration-500 ${
-              isHovered ? 'scale-105 opacity-100' : 'scale-100 opacity-0'
-            }`}
-          />
-        )}
+      </button>
 
-        {/* Top Badges */}
-        <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
-          <div className="flex flex-col gap-1.5">
-            {impactEligible && (
-              <span className="inline-block border border-[#FF5A1F]/50 bg-[#0A0A0B]/90 px-2 py-0.5 font-mono text-[10px] font-medium tracking-[0.1em] text-[#FF5A1F] uppercase backdrop-blur-sm">
-                $3 {isTexasSession ? 'LPP/TFDP' : 'LPP'}
-              </span>
-            )}
-            {isTexasSession && (
-              <span className="inline-block border border-[#F4F0E8]/30 bg-[#0A0A0B]/90 px-2 py-0.5 font-mono text-[10px] tracking-[0.1em] text-[#F4F0E8] uppercase backdrop-blur-sm">
-                TX Session
-              </span>
-            )}
-          </div>
+      <button
+        type="button"
+        onClick={() => onQuickView(product)}
+        className="mt-2 cursor-pointer text-left font-display text-[1.1875rem] leading-[1.22] font-semibold uppercase sm:text-[1.375rem]"
+      >
+        <span className={`sz-line ${inCart ? 'is-inked' : ''}`}>{product.name}</span>
+      </button>
+      <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3 text-[15px]">
+        <span className="font-mono text-base font-semibold">{formatMoney(price, currency)}</span>
+        {isImpactEligible(price) && <span className="text-[#4A4034]">$3 {isTexasSession ? 'LPP/TFDP' : 'LPP'}</span>}
+        {isTexasSession && <span className="text-[#4A4034]">TX Session</span>}
+      </p>
 
-          {!inStock && (
-            <span className="bg-[#26262C] px-2 py-0.5 font-mono text-[10px] tracking-[0.1em] text-[#A8A298] uppercase">
-              Sold Out
-            </span>
+      {colors.length > 1 && (
+        <div className="-ml-1.5 flex items-center">
+          {colors.slice(0, SWATCHES).map((color) => (
+            <button
+              key={color.name}
+              type="button"
+              onClick={() => setSelectedColor(color.name)}
+              title={color.name}
+              aria-label={`Select color ${color.name}`}
+              aria-pressed={selectedColor === color.name}
+              className="flex h-11 w-8 cursor-pointer items-center justify-center"
+            >
+              <span
+                className={`h-5 w-5 rounded-full border border-[#17130E]/45 ${selectedColor === color.name ? 'outline-2 outline-offset-2 outline-[#17130E]' : ''}`}
+                style={{ backgroundColor: color.swatch || '#26262C' }}
+              />
+            </button>
+          ))}
+          {colors.length > SWATCHES && (
+            <button
+              type="button"
+              onClick={() => onQuickView(product)}
+              aria-label={`See all ${colors.length} colors`}
+              className="h-11 cursor-pointer px-1 text-[15px] underline underline-offset-4"
+            >
+              +{colors.length - SWATCHES}
+            </button>
           )}
         </div>
+      )}
 
-        {/* Hover Quick View Button */}
-        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 justify-end opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-          <span className="inline-flex items-center gap-1.5 border border-[#F4F0E8]/30 bg-[#0A0A0B]/92 px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-[#F4F0E8] uppercase backdrop-blur-sm">
-            <Eye className="h-3 w-3 text-[#FF5A1F]" />
-            Quick View
-          </span>
-        </div>
-      </div>
-
-      {/* Product Info */}
-      <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-start justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => onQuickView(product)}
-            className="cursor-pointer text-left font-display text-lg leading-tight font-semibold tracking-[0.02em] text-[#F4F0E8] uppercase transition-colors hover:text-[#FF5A1F]"
-          >
-            {product.name}
-          </button>
-          <span className="shrink-0 font-mono text-sm font-medium text-[#F4F0E8]">
-            {formatMoney(priceValue, currency)}
-          </span>
-        </div>
-
-        {/* Color Swatches */}
-        {colors.length > 1 && (
-          <div className="mt-3 flex items-center gap-2">
-            {colors.slice(0, 6).map((color) => {
-              const active = selectedColor === color.name;
-              return (
-                <button
-                  key={color.name}
-                  type="button"
-                  onClick={() => handleColorSelect(color.name)}
-                  title={color.name}
-                  aria-label={`Select color ${color.name}`}
-                  className={`h-4 w-4 cursor-pointer rounded-full border transition-transform ${
-                    active
-                      ? 'scale-110 border-[#FF5A1F] ring-1 ring-[#FF5A1F] ring-offset-2 ring-offset-[#121215]'
-                      : 'border-[#F4F0E8]/30 hover:scale-110'
-                  }`}
-                  style={{ backgroundColor: color.swatch || '#26262C' }}
-                />
-              );
-            })}
-            <span className="ml-1 truncate font-mono text-[10px] text-[#A8A298]">
-              {selectedColor}
-            </span>
-          </div>
-        )}
-
-        {/* Quick Size Pills */}
-        {sizes.length > 1 && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {sizes.slice(0, 6).map((size) => {
-              const variantForSize = product.variants.find(
-                (v) =>
-                  (!selectedColor || v.attributes?.color?.name === selectedColor) &&
-                  v.attributes?.size?.name === size,
-              );
-              const sizeInStock = isVariantInStock(variantForSize);
-              const active = selectedSize === size;
+      <div className="mt-auto pt-2">
+        {picking ? (
+          <div ref={trayRef} role="group" aria-label={`Pick a size for ${product.name}`} className="grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-1.5">
+            {bySize.map(({ size, variant }) => {
+              const ok = isVariantInStock(variant);
+              const own = variant?.unitPrice?.value ?? price;
               return (
                 <button
                   key={size}
                   type="button"
-                  disabled={!sizeInStock}
-                  onClick={() => setSelectedSize(size)}
-                  className={`min-w-[2.1rem] cursor-pointer border px-1.5 py-1 font-mono text-[10px] tracking-[0.06em] uppercase transition-colors ${
-                    active
-                      ? 'border-[#FF5A1F] bg-[#FF5A1F] font-semibold text-[#0A0A0B]'
-                      : sizeInStock
-                        ? 'border-[#26262C] bg-[#0A0A0B] text-[#A8A298] hover:border-[#F4F0E8]/50 hover:text-[#F4F0E8]'
-                        : 'cursor-not-allowed border-[#26262C]/50 text-[#52525B] line-through'
-                  }`}
+                  disabled={!ok || adding}
+                  onClick={() => add(variant)}
+                  className="flex h-12 cursor-pointer flex-col items-center justify-center border border-[#17130E] text-[15px] leading-tight font-semibold hover:bg-[#17130E] hover:text-[#F4F0E8] disabled:cursor-not-allowed disabled:line-through disabled:opacity-45"
                 >
                   {size}
+                  {own !== price && <span className="font-mono text-xs font-medium">{formatMoney(own, currency)}</span>}
                 </button>
               );
             })}
-            {sizes.length > 6 && (
-              <button
-                type="button"
-                onClick={() => onQuickView(product)}
-                className="cursor-pointer border border-[#26262C] px-1.5 py-1 font-mono text-[10px] text-[#A8A298] hover:text-[#F4F0E8]"
-              >
-                +{sizes.length - 6}
-              </button>
-            )}
           </div>
-        )}
-
-        {/* Spacer + Instant Add Button */}
-        <div className="mt-auto pt-4">
+        ) : (
           <button
             type="button"
             disabled={!inStock || adding}
-            onClick={handleQuickAdd}
-            className={`flex h-10 w-full cursor-pointer items-center justify-center gap-2 border font-mono text-[11px] font-semibold tracking-[0.14em] uppercase transition-all ${
-              justAdded
-                ? 'border-emerald-500 bg-emerald-500 text-[#0A0A0B]'
-                : !inStock
-                  ? 'cursor-not-allowed border-[#26262C] bg-[#1A1A1F] text-[#52525B]'
-                  : 'border-[#F4F0E8]/20 bg-[#0A0A0B] text-[#F4F0E8] hover:border-[#FF5A1F] hover:bg-[#FF5A1F] hover:text-[#0A0A0B]'
-            }`}
+            onClick={() => (bySize.length > 1 ? setPicking(true) : add(bySize[0]?.variant ?? lead))}
+            className="h-12 w-full cursor-pointer bg-[#17130E] text-[15px] font-semibold text-[#F4F0E8] transition-colors hover:bg-[#3A2F22] disabled:cursor-not-allowed disabled:bg-transparent disabled:text-[#4A4034]"
           >
-            {justAdded ? (
-              <>
-                <Check className="h-3.5 w-3.5" />
-                Added to Cart
-              </>
-            ) : !inStock ? (
-              'Out of Stock'
-            ) : adding ? (
-              'Adding...'
-            ) : (
-              <>
-                <Plus className="h-3.5 w-3.5" />
-                Add to Cart
-              </>
-            )}
+            {!inStock ? 'Out of Stock' : adding ? 'Adding...' : bySize.length > 1 ? 'Pick a size' : 'Add to Cart'}
           </button>
-        </div>
+        )}
       </div>
-    </motion.article>
+    </article>
   );
 };

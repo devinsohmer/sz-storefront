@@ -1,155 +1,193 @@
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, Search, ShoppingBag, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useSheet } from '../lib/useSheet';
 
 interface NavbarProps {
   onFocusSearch: () => void;
 }
 
 const NAV_LINKS = [
-  { label: 'Catalog', href: '#catalog' },
-  { label: 'Mission', href: '#mission' },
-  { label: 'Impact', href: '#impact' },
-  { label: 'Channels', href: '#channels' },
+  { label: 'Catalog', id: 'catalog' },
+  { label: 'Mission', id: 'mission' },
+  { label: 'Impact', id: 'impact' },
+  { label: 'Channels', id: 'channels' },
 ];
 
+/** Over the opening it is only lettering on the dark desk. Past it, a torn strip of the page drops in and rides along. */
 export const Navbar: React.FC<NavbarProps> = ({ onFocusSearch }) => {
   const { itemCount, openCart } = useCart();
   const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [past, setPast] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [here, setHere] = useState<string | null>(null);
+  const ref = useSheet(menu, () => setMenu(false));
+  const paper = past || menu;
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+      setPast(window.scrollY > window.innerHeight * 0.6);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // The marker sits on the section being read.
+  useEffect(() => {
+    const seen = new Set<string>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id);
+        setHere(NAV_LINKS.find((l) => seen.has(l.id))?.id ?? null);
+      },
+      { rootMargin: '-35% 0px -64% 0px' },
+    );
+    for (const { id } of NAV_LINKS) {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    }
+    return () => io.disconnect();
+  }, []);
+
+  // The phone menu has no place on a wide screen: turning the phone must not leave the page locked.
+  useEffect(() => {
+    const wide = matchMedia('(min-width: 768px)');
+    const shut = () => wide.matches && setMenu(false);
+    wide.addEventListener('change', shut);
+    return () => wide.removeEventListener('change', shut);
+  }, []);
+
   return (
-    <header className="fixed inset-x-0 top-0 z-50">
-      {/* Top Charity Impact Announcement Bar */}
-      <a
-        href="#impact"
-        className="block border-b border-[#26262C] bg-[#0A0A0B] px-4 py-1.5 text-center font-mono text-[10px] tracking-[0.16em] text-[#A8A298] uppercase transition-colors hover:text-[#F4F0E8] sm:text-[11px]"
-      >
-        <span className="text-[#FF5A1F]">$3 / ITEM ($20+)</span> SUPPORTS LAST PRISONER PROJECT
-        <span className="mx-2 text-[#3A3A44]">|</span>
-        <span className="hidden sm:inline">TEXAS SESSION SPLITS $1.50 LPP / $1.50 TFDP</span>
-        <span className="sm:hidden">FREE US SHIPPING $150+</span>
-      </a>
-
-      {/* Main Sticky Header */}
-      <div
-        className={`border-b transition-colors duration-300 ${
-          scrolled
-            ? 'border-[#26262C] bg-[#0A0A0B]/92 backdrop-blur-md'
-            : 'border-transparent bg-[#0A0A0B]/60 backdrop-blur-sm'
-        }`}
-      >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          {/* Wordmark */}
-          <a
-            href="#top"
-            className="group flex items-center gap-2.5 text-[#F4F0E8] focus:outline-none"
-            aria-label="Schedule Zero home"
-          >
-            <span className="flex h-7 w-7 items-center justify-center border border-[#FF5A1F] bg-[#FF5A1F]/10 font-mono text-xs font-semibold text-[#FF5A1F] transition-colors group-hover:bg-[#FF5A1F] group-hover:text-[#0A0A0B]">
-              0
-            </span>
-            <span className="font-display text-xl font-bold tracking-[0.06em] uppercase sm:text-2xl">
-              Schedule <span className="text-[#FF5A1F]">Zero</span>
-            </span>
-          </a>
-
-          {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-8 md:flex" aria-label="Primary navigation">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="font-mono text-xs tracking-[0.14em] text-[#A8A298] uppercase transition-colors hover:text-[#F4F0E8]"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
-
-          {/* Actions */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={onFocusSearch}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center border border-[#26262C] bg-[#121215]/80 text-[#A8A298] transition-colors hover:border-[#F4F0E8]/40 hover:text-[#F4F0E8]"
-              aria-label="Search catalog"
-            >
-              <Search className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={openCart}
-              className="relative flex h-10 cursor-pointer items-center gap-2 border border-[#F4F0E8]/20 bg-[#121215] px-3.5 font-mono text-xs tracking-[0.12em] text-[#F4F0E8] uppercase transition-all hover:border-[#FF5A1F] hover:text-[#FF5A1F]"
-              aria-label={`Open cart (${itemCount} items)`}
-            >
-              <ShoppingBag className="h-4 w-4" />
-              <span className="hidden sm:inline">Cart</span>
-              <AnimatePresence mode="popLayout">
-                <motion.span
-                  key={itemCount}
-                  initial={{ scale: 0.6, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.6, opacity: 0 }}
-                  transition={{ type: 'spring', stiffness: 500, damping: 28 }}
-                  className={`flex h-5 min-w-5 items-center justify-center px-1 font-mono text-[10px] font-semibold ${
-                    itemCount > 0
-                      ? 'bg-[#FF5A1F] text-[#0A0A0B]'
-                      : 'bg-[#26262C] text-[#A8A298]'
-                  }`}
-                >
-                  {itemCount}
-                </motion.span>
-              </AnimatePresence>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMobileOpen((prev) => !prev)}
-              className="flex h-10 w-10 cursor-pointer items-center justify-center border border-[#26262C] bg-[#121215] text-[#F4F0E8] md:hidden"
-              aria-label="Toggle menu"
-              aria-expanded={mobileOpen}
-            >
-              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile Dropdown */}
+    <>
       <AnimatePresence>
-        {mobileOpen && (
-          <motion.nav
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden border-b border-[#26262C] bg-[#0A0A0B]/98 backdrop-blur-md md:hidden"
-            aria-label="Mobile navigation"
-          >
-            <div className="flex flex-col divide-y divide-[#26262C]/70 px-4 py-2">
-              {NAV_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="py-3.5 font-mono text-xs tracking-[0.16em] text-[#F4F0E8] uppercase"
-                >
-                  {link.label}
-                </a>
-              ))}
-            </div>
-          </motion.nav>
+        {menu && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setMenu(false)}
+            className="sz-dim fixed inset-0 z-40 md:hidden"
+          />
         )}
       </AnimatePresence>
-    </header>
+
+      <header
+        ref={ref as React.RefObject<HTMLElement>}
+        tabIndex={-1}
+        className={`sz-head fixed inset-x-0 top-0 z-50 outline-none ${scrolled || menu ? 'is-scrolled' : ''} ${paper ? 'is-paper' : ''}`}
+      >
+        <a
+          href="#impact"
+          className="flex h-9 items-center justify-center bg-[#070504] px-3 text-center text-[13px] whitespace-nowrap text-[#C9C1B3] hover:text-[#F4F0E8] min-[380px]:text-sm"
+        >
+          <span>
+            <strong className="font-semibold text-[#F4F0E8]">$3 / item ($20+)</strong> supports Last Prisoner Project
+            <span className="hidden md:inline">. Texas Session splits $1.50 LPP / $1.50 TFDP.</span>
+            <span className="hidden lg:inline"> Free US shipping $150+.</span>
+          </span>
+        </a>
+
+        <div className="relative">
+          <div className="sz-strip" aria-hidden="true" />
+          <div className="relative mx-auto flex h-[60px] max-w-7xl items-center justify-between pr-1 pl-4 sm:px-6 lg:px-8">
+            <a href="#top" onClick={() => setMenu(false)} aria-label="Schedule Zero home" className="flex h-11 items-center">
+              <span className="font-display text-[1.25rem] font-bold tracking-[0.02em] whitespace-nowrap uppercase min-[360px]:text-2xl min-[360px]:tracking-[0.03em]">
+                Schedule <span className="sz-zero">Zero</span>
+              </span>
+            </a>
+
+            <nav className="hidden items-center gap-3 md:flex lg:gap-6" aria-label="Primary navigation">
+              {NAV_LINKS.map(({ id, label }) => (
+                <a
+                  key={id}
+                  href={`#${id}`}
+                  aria-current={here === id ? 'location' : undefined}
+                  className={`sz-swipe flex h-11 items-center px-2.5 text-base font-medium decoration-2 underline-offset-[6px] hover:underline ${here === id && paper ? 'is-inked' : ''}`}
+                >
+                  <span>{label}</span>
+                </a>
+              ))}
+            </nav>
+
+            <div className="flex items-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenu(false);
+                  onFocusSearch();
+                }}
+                aria-label="Search catalog"
+                className="sz-tap flex h-12 w-11 cursor-pointer items-center justify-center sm:w-12"
+              >
+                <Search className="h-[22px] w-[22px]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenu(false);
+                  openCart();
+                }}
+                aria-label={`Open cart (${itemCount} items)`}
+                className="sz-tap flex h-12 min-w-12 cursor-pointer items-center justify-center gap-1.5 px-1.5 text-base font-medium"
+              >
+                <ShoppingBag className="h-[22px] w-[22px]" />
+                <span className="hidden lg:inline">Cart</span>
+                {/* a fresh pull of the marker each time the count changes */}
+                <span key={itemCount} className={`sz-count font-mono text-base font-semibold ${itemCount > 0 ? 'is-inked' : ''}`}>
+                  {itemCount}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMenu((open) => !open)}
+                aria-label="Toggle menu"
+                aria-expanded={menu}
+                aria-controls="site-menu"
+                className="sz-tap flex h-12 w-11 cursor-pointer items-center justify-center md:hidden"
+              >
+                {menu ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              </button>
+            </div>
+          </div>
+
+          <div className={`absolute inset-x-0 top-[59px] overflow-hidden pb-9 md:hidden ${menu ? '' : 'pointer-events-none'}`}>
+            <AnimatePresence>
+              {menu && (
+                <motion.nav
+                  id="site-menu"
+                  aria-label="Mobile navigation"
+                  initial={{ y: '-110%' }}
+                  animate={{ y: 0 }}
+                  exit={{ y: '-110%' }}
+                  transition={{ type: 'spring', damping: 36, stiffness: 330 }}
+                  className="sz-menu relative px-4"
+                >
+                  <div className="max-h-[calc(100dvh-140px)] overflow-y-auto pt-2 pb-3">
+                    {NAV_LINKS.map(({ id, label }) => (
+                      <a
+                        key={id}
+                        href={`#${id}`}
+                        onClick={() => setMenu(false)}
+                        aria-current={here === id ? 'location' : undefined}
+                        className="flex h-[60px] items-center border-b border-[#17130E]/30 font-display text-[1.75rem] font-semibold uppercase"
+                      >
+                        <span className={`sz-line ${here === id ? 'is-inked' : ''}`}>{label}</span>
+                      </a>
+                    ))}
+                    <p className="mt-4 text-[15px] leading-relaxed">
+                      $3 / item ($20+) supports Last Prisoner Project. Texas Session splits $1.50 LPP / $1.50 TFDP.
+                    </p>
+                    <p className="mt-1.5 text-[15px] font-semibold">Free US shipping $150+</p>
+                  </div>
+                </motion.nav>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </header>
+    </>
   );
 };

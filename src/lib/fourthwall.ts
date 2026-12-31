@@ -161,6 +161,13 @@ export const stripHtml = (html: string): string => {
     .trim();
 };
 
+/** The same words as stripHtml, one entry per paragraph or bullet. */
+export const htmlLines = (html: string): { text: string; bullet: boolean }[] =>
+  html
+    .split(/(?=<li[\s>])|<\/li>|<\/p>|<br\s*\/?>/i)
+    .map((part) => ({ text: stripHtml(part), bullet: /<li[\s>]/i.test(part) }))
+    .filter((line) => line.text);
+
 export const getProductPriceRange = (
   product: Product,
 ): { min: number; max: number; currency: string } => {
