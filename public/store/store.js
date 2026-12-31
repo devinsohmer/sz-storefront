@@ -82,7 +82,10 @@
       e.classList.toggle("sz-end", !!before && !desk(before) && desk(e));
     });
     var foot = document.querySelector(".footer__sections");
-    if (foot && !(list.length && desk(list[list.length - 1]))) foot.classList.add("sz-end");
+    if (!foot) return;
+    var lip = !!list.length && desk(list[list.length - 1]);
+    foot.classList.toggle("sz-end", !lip);
+    foot.classList.toggle("sz-lip", lip);
   }
 
   function boot() {
