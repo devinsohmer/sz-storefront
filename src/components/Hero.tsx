@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, FileText, RotateCcw } from 'lucide-react';
 import { formatMoney, getProductPriceRange } from '../lib/fourthwall';
+import { rememberStrike, wasStruck } from '../lib/struck';
 import type { Layout, Phase, Redline } from '../redline/engine';
 import type { Product } from '../types/fourthwall';
 
@@ -8,20 +9,11 @@ interface HeroProps {
   featuredProduct?: Product | null;
   productCount: number;
   onInspectProduct: (product: Product) => void;
+  /** Told when the page is torn, and when it is put back. */
+  onStruck: (struck: boolean) => void;
 }
 
-const COOKIE = 'sz_struck';
 const ART = `${import.meta.env.BASE_URL}redline/`;
-const wasStruck = () => {
-  try { return document.cookie.includes(`${COOKIE}=1`); } catch { return false; }
-};
-// Shared with checkout.schedulezero.store so the strike can follow a visitor into the store.
-const rememberStrike = (on: boolean) => {
-  const shared = location.hostname.endsWith('schedulezero.store') ? ';domain=.schedulezero.store' : '';
-  try {
-    document.cookie = `${COOKIE}=1;path=/;max-age=${on ? 2592000 : 0};samesite=lax${shared}`;
-  } catch { /* cookies off: the strike just isn't remembered */ }
-};
 
 /** Where the shirt's print sits on screen. The paper, desk and lamp all hang off this. */
 const layoutFor = (w: number, h: number, textTop: number): Layout => {
@@ -34,11 +26,13 @@ const layoutFor = (w: number, h: number, textTop: number): Layout => {
   return { cx: w / 2, cy: 112 + room / 2, mpp: 0.41 / print };
 };
 
-export const Hero: React.FC<HeroProps> = ({ featuredProduct, productCount, onInspectProduct }) => {
+export const Hero: React.FC<HeroProps> = ({ featuredProduct, productCount, onInspectProduct, onStruck }) => {
   const stageRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<Redline | null>(null);
+  const onStruckRef = useRef(onStruck);
+  onStruckRef.current = onStruck;
   const [phase, setPhase] = useState<Phase>('ready');
   const [live, setLive] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -66,6 +60,7 @@ export const Hero: React.FC<HeroProps> = ({ featuredProduct, productCount, onIns
         engine.onPhase = (p) => {
           setPhase(p);
           if (p === 'tearing') navigator.vibrate?.(18);
+          if (p === 'tearing' || p === 'open') onStruckRef.current(true);
           if (p === 'open') rememberStrike(true);
         };
         fit();
@@ -125,6 +120,7 @@ export const Hero: React.FC<HeroProps> = ({ featuredProduct, productCount, onIns
   }, []);
   const putBack = useCallback(() => {
     rememberStrike(false);
+    onStruckRef.current(false);
     engineRef.current?.reset();
   }, []);
 
@@ -132,7 +128,7 @@ export const Hero: React.FC<HeroProps> = ({ featuredProduct, productCount, onIns
   const open = phase === 'open' || failed;
 
   return (
-    <section id="top" className="relative border-b border-[#26262C] bg-[#070504]">
+    <section id="top" className="relative bg-[#070504]">
       <div
         ref={stageRef}
         onPointerDown={onDown}
@@ -220,7 +216,7 @@ export const Hero: React.FC<HeroProps> = ({ featuredProduct, productCount, onIns
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:items-center lg:px-8">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 pt-10 pb-16 sm:px-6 lg:grid-cols-12 lg:pb-24 lg:items-center lg:px-8">
         <div className="lg:col-span-7">
           <p className="max-w-xl text-base leading-relaxed text-[#C9C1B3] sm:text-lg">
             Reform apparel, one argument per piece. Heavyweight cuts designed for hearings, streets, and

@@ -19,6 +19,7 @@ import {
   fetchCollections,
   isTokenConfigured,
 } from './lib/fourthwall';
+import { wasStruck } from './lib/struck';
 import type { Collection, Product } from './types/fourthwall';
 
 interface StorefrontShellProps {
@@ -40,6 +41,7 @@ const StorefrontShell: React.FC<StorefrontShellProps> = ({ isMockMode, setIsMock
   const [isFilteringCollection, setIsFilteringCollection] = useState<boolean>(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
+  const [struck, setStruck] = useState<boolean>(wasStruck);
 
   // Initial load from Fourthwall Storefront API (with clean mock fallback)
   useEffect(() => {
@@ -150,6 +152,7 @@ const StorefrontShell: React.FC<StorefrontShellProps> = ({ isMockMode, setIsMock
           featuredProduct={featuredProduct}
           productCount={products.length}
           onInspectProduct={setActiveProduct}
+          onStruck={setStruck}
         />
 
         <CatalogSection
@@ -169,6 +172,7 @@ const StorefrontShell: React.FC<StorefrontShellProps> = ({ isMockMode, setIsMock
           apiError={apiError}
           searchInputRef={searchInputRef}
           onQuickView={setActiveProduct}
+          struck={struck}
         />
 
         <BrandStorySection />
