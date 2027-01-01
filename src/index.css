@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* Keep the AI design notes out of the stylesheet. */
+@source not "../.agents";
+@source not "../.claude";
+@source not "../*.md";
 
 @theme {
   --color-ink: #0a0a0b;
