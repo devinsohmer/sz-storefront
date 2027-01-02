@@ -4,6 +4,7 @@ import {
   buildCheckoutUrl,
   changeCartItem,
   createCart,
+  FourthwallApiError,
   getCart,
   getImageUrl,
   isImpactEligible,
@@ -22,6 +23,8 @@ interface CartContextValue {
   subtotal: number;
   currency: string;
   qualifyingImpactTotal: number;
+  lppImpactTotal: number;
+  tfdpImpactTotal: number;
   isOpen: boolean;
   isLoading: boolean;
   isMutating: boolean;
@@ -36,7 +39,7 @@ interface CartContextValue {
     variant: ProductVariant,
     quantity?: number,
     options?: { openDrawer?: boolean; isTexasSession?: boolean },
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   updateQuantity: (variantId: string, quantity: number) => Promise<void>;
   removeItem: (variantId: string) => Promise<void>;
   syncMetaFromProducts: (products: Product[], texasProductIds?: Set<string>) => void;
@@ -224,27 +227,33 @@ export const CartProvider: React.FC<CartProviderProps> = ({ isMockMode, children
             updatedCart = await createCart(variant.id, quantity);
             localStorage.setItem(CART_ID_KEY, updatedCart.id);
           } else {
-            try {
-              updatedCart = await addCartItems(cart.id, variant.id, quantity);
-            } catch {
-              // Stale or expired cart ID: recreate cleanly
+          try {
+            updatedCart = await addCartItems(cart.id, variant.id, quantity);
+          } catch (addErr) {
+            if (addErr instanceof FourthwallApiError && addErr.status === 404) {
+              // Expired cart ID: recreate cleanly
               localStorage.removeItem(CART_ID_KEY);
               updatedCart = await createCart(variant.id, quantity);
               localStorage.setItem(CART_ID_KEY, updatedCart.id);
+            } else {
+              throw addErr;
             }
           }
-          setCart(updatedCart);
         }
-
-        if (options?.openDrawer !== false) {
-          setIsOpen(true);
-        }
-      } catch (err) {
-        const message = err instanceof Error ? err.message : 'Could not add item to cart.';
-        setError(message);
-      } finally {
-        setIsMutating(false);
+        setCart(updatedCart);
       }
+
+      if (options?.openDrawer !== false) {
+        setIsOpen(true);
+      }
+      return true;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not add item to cart.';
+      setError(message);
+      return false;
+    } finally {
+      setIsMutating(false);
+    }
     },
     [cart?.id, isMockMode, persistMeta, variantMeta],
   );
@@ -336,14 +345,25 @@ export const CartProvider: React.FC<CartProviderProps> = ({ isMockMode, children
     [cart],
   );
 
-  const qualifyingImpactTotal = useMemo(
-    () =>
-      (cart?.items ?? []).reduce((sum, item) => {
-        const price = item.variant?.unitPrice?.value ?? 0;
-        return sum + (isImpactEligible(price) ? item.quantity * 3 : 0);
-      }, 0),
-    [cart],
-  );
+  const { lppImpactTotal, tfdpImpactTotal, qualifyingImpactTotal } = useMemo(() => {
+    let lpp = 0;
+    let tfdp = 0;
+    for (const item of cart?.items ?? []) {
+      const price = item.variant?.unitPrice?.value ?? 0;
+      if (!isImpactEligible(price)) continue;
+      if (variantMeta[item.variant.id]?.isTexasSession) {
+        lpp += item.quantity * 1.5;
+        tfdp += item.quantity * 1.5;
+      } else {
+        lpp += item.quantity * 3;
+      }
+    }
+    return {
+      lppImpactTotal: lpp,
+      tfdpImpactTotal: tfdp,
+      qualifyingImpactTotal: lpp + tfdp,
+    };
+  }, [cart, variantMeta]);
 
   const checkoutUrl = useMemo(() => {
     if (!cart?.id || itemCount === 0) return null;
@@ -358,6 +378,8 @@ export const CartProvider: React.FC<CartProviderProps> = ({ isMockMode, children
     subtotal,
     currency,
     qualifyingImpactTotal,
+    lppImpactTotal,
+    tfdpImpactTotal,
     isOpen,
     isLoading,
     isMutating,

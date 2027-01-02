@@ -21,14 +21,14 @@
 
 @layer base {
   html {
-    background-color: #0a0a0b;
+    background-color: #150c07;
     color: #f4f0e8;
     font-family: var(--font-sans);
     overflow-x: clip;
   }
 
   body {
-    background-color: #0a0a0b;
+    background-color: #150c07;
     color: #f4f0e8;
     overflow-x: clip;
     min-height: 100vh;
@@ -36,27 +36,19 @@
 
   ::selection {
     background-color: #ff5a1f;
-    color: #0a0a0b;
+    color: #17130e;
   }
 }
 
-/* Subtle editorial film grain overlay */
-.sz-grain::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  pointer-events: none;
-  opacity: 0.032;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid #17130e;
+  outline-offset: 2px;
 }
 
-/* Architectural grid accent */
-.sz-grid-bg {
-  background-image:
-    linear-gradient(to right, rgba(244, 240, 232, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(244, 240, 232, 0.045) 1px, transparent 1px);
-  background-size: 64px 64px;
+#top :where(a, button):focus-visible,
+.sz-desk :where(a, button, input, select):focus-visible,
+.sz-front :where(a, button):focus-visible {
+  outline-color: #f4f0e8;
 }
 
 /* Hide scrollbars cleanly for horizontal filter chips */
@@ -115,6 +107,11 @@
   .sz-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
+.sz-grid > article {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+}
+
 .sz-piece {
   position: relative;
   display: block;
@@ -127,26 +124,20 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.25s;
+  transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.25s, filter 0.42s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 /* Lamp is up and to the left, so the shadow falls down and to the right, and further as the piece is picked up. */
-.sz-piece .sz-shadow {
-  filter: brightness(0) blur(7px);
-  opacity: 0.5;
-  transform: translate(calc(5px + var(--lift) * 10px), calc(8px + var(--lift) * 15px)) scale(calc(1 + var(--lift) * 0.02));
-}
 .sz-piece .sz-face,
 .sz-piece .sz-under {
   transform: translateY(calc(var(--lift) * -9px)) scale(calc(1 + var(--lift) * 0.035));
+  filter: drop-shadow(calc(5px + var(--lift) * 8px) calc(8px + var(--lift) * 12px) calc(6px + var(--lift) * 4px) rgba(26, 13, 3, 0.46));
 }
 .sz-piece .sz-under { opacity: 0; }
 .sz-piece.is-held { --lift: 1.5; }
-.sz-piece.is-held .sz-shadow { opacity: 0.3; }
 .sz-piece:active { --lift: 0.35; }
 .sz-piece:focus-visible { outline: 3px solid #17130e; outline-offset: 2px; }
 @media (hover: hover) {
   .sz-piece:hover { --lift: 1; }
-  .sz-piece:hover .sz-shadow { opacity: 0.36; }
   .sz-piece.has-under:hover .sz-under { opacity: 1; }
   .sz-piece.has-under:hover .sz-face { opacity: 0; }
 }
@@ -200,8 +191,10 @@
 .sz-close { cursor: zoom-in; touch-action: pan-y; }
 .sz-close img { transform-origin: var(--ox, 50%) var(--oy, 40%); user-select: none; -webkit-user-drag: none; }
 .sz-close.is-near { cursor: zoom-out; touch-action: none; z-index: 1; --turn: 0deg !important; }
-.sz-piece.sz-close.is-near .sz-face { transform: scale(2.3); }
-.sz-piece.sz-close.is-near .sz-shadow { transform: translate(26px, 38px) scale(2.3); opacity: 0.3; }
+.sz-piece.sz-close.is-near .sz-face {
+  transform: scale(2.3);
+  filter: drop-shadow(16px 24px 12px rgba(26, 13, 3, 0.34));
+}
 
 .sz-thumb { padding: 3px 3px 12px; opacity: 0.78; background: url("/redline/swipe.webp") 50% 100% / 0 10px no-repeat; }
 .sz-thumb.is-inked { opacity: 1; background-size: 100% 10px; transition: background-size 0.25s; }

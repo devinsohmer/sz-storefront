@@ -1,17 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, Minus, Plus, X } from 'lucide-react';
+import { AlertCircle, Check, ChevronDown, ExternalLink, Link2, Minus, Play, Plus, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import {
   formatMoney,
+  getCheckoutDomain,
   getImageUrl,
+  getShippingEstimate,
   getUniqueColors,
   getUniqueSizes,
   htmlLines,
   isImpactEligible,
   isVariantInStock,
 } from '../lib/fourthwall';
-import { showsBackFirst } from '../lib/pieces';
+import { getWornClipUrl, showsBackFirst } from '../lib/pieces';
 import { useSheet } from '../lib/useSheet';
 import type { Product, ProductVariant } from '../types/fourthwall';
 
@@ -54,17 +56,26 @@ const Sheet: React.FC<{ product: Product; isTexasSession: boolean; onClose: () =
   isTexasSession,
   onClose,
 }) => {
-  const { addItem, openCart, cart, variantMeta } = useCart();
+  const { addItem, openCart, cart, variantMeta, error: cartError, clearError } = useCart();
   const colors = useMemo(() => getUniqueColors(product), [product]);
   const [selectedColor, setSelectedColor] = useState<string | null>(colors[0]?.name ?? null);
   const sizes = useMemo(() => getUniqueSizes(product, selectedColor), [product, selectedColor]);
   const [selectedSize, setSelectedSize] = useState<string | null>(sizes.length === 1 ? sizes[0] : null);
   const [photo, setPhoto] = useState(0);
+  const [showClip, setShowClip] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
   const [askSize, setAskSize] = useState(false);
   const [openNote, setOpenNote] = useState<string>('');
+  const [copied, setCopied] = useState(false);
   const sizeRef = useRef<HTMLDivElement>(null);
+
+  const wornClipUrl = getWornClipUrl(product.slug);
+  const shipping = useMemo(() => getShippingEstimate(product), [product]);
+  const prefersReducedMotion = useMemo(
+    () => (typeof window !== 'undefined' ? matchMedia('(prefers-reduced-motion: reduce)').matches : false),
+    [],
+  );
 
   const inColor = useMemo(
     () => product.variants.filter((v) => !selectedColor || v.attributes?.color?.name === selectedColor),
@@ -93,9 +104,16 @@ const Sheet: React.FC<{ product: Product; isTexasSession: boolean; onClose: () =
     cart?.items.some((i) => (i.variant.product?.id ?? variantMeta[i.variant.id]?.productId) === product.id),
   );
 
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(t);
+  }, [copied]);
+
   const pickColor = (name: string) => {
     setSelectedColor(name);
     setPhoto(0);
+    setShowClip(false);
     const next = getUniqueSizes(product, name);
     if (next.length === 1) setSelectedSize(next[0]);
     else if (selectedSize && !next.includes(selectedSize)) setSelectedSize(null);
@@ -111,47 +129,94 @@ const Sheet: React.FC<{ product: Product; isTexasSession: boolean; onClose: () =
     const variant = chosen ?? shown;
     if (!variant || !isVariantInStock(variant) || adding) return;
     setAdding(true);
-    await addItem(product, variant, quantity, { openDrawer: false, isTexasSession });
-    // the marker crosses the name, then the bill slides in
-    setTimeout(() => {
-      openCart();
-      onClose();
-    }, inCart ? 0 : 620);
+    try {
+      const ok = await addItem(product, variant, quantity, { openDrawer: false, isTexasSession });
+      if (!ok) return;
+      // the marker crosses the name, then the bill slides in
+      setTimeout(() => {
+        openCart();
+        onClose();
+      }, inCart ? 0 : 620);
+    } finally {
+      setAdding(false);
+    }
   };
+
+  const copyShareLink = async () => {
+    const shareUrl = `${window.location.origin}/?piece=${encodeURIComponent(product.slug)}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+    } catch {
+      // Clipboard blocked in restricted contexts; fail quietly without breaking modal state.
+    }
+  };
+
+  const storePageUrl = `https://${getCheckoutDomain()}/products/${encodeURIComponent(product.slug)}`;
 
   const notes = useMemo(() => {
     const items = product.additionalInformation?.length
-      ? product.additionalInformation.map((s) => ({ id: s.type.toLowerCase(), title: s.title, lines: htmlLines(s.bodyHtml) }))
+      ? product.additionalInformation.map((s) => ({
+          id: s.type.toLowerCase(),
+          title: s.title,
+          lines: htmlLines(s.bodyHtml),
+          link: undefined as { href: string; label: string } | undefined,
+        }))
       : [
           {
             id: 'details',
             title: 'Product Details',
             lines: [{ text: 'Made to order with heavyweight blanks and durable editorial print finishes.', bullet: false }],
+            link: undefined as { href: string; label: string } | undefined,
           },
         ];
+
+    const hasReturns = (product.additionalInformation ?? []).some(
+      (s) => s.type === 'GUARANTEE_AND_RETURNS' || /return/i.test(s.title),
+    );
     const line = (text: string) => [{ text, bullet: false }];
-    return [
+
+    const impactLines = eligible
+      ? [
+          {
+            text: isTexasSession
+              ? '$3 per full-price qualifying item ($20+) supports reform advocacy: $1.50 to Last Prisoner Project and $1.50 to Texas Fair Defense Project.'
+              : '$3 per full-price qualifying item ($20+) supports Last Prisoner Project.',
+            bullet: false,
+          },
+          {
+            text: 'Schedule Zero is a for-profit brand (not a 501(c)(3); purchases are not tax-deductible) and is not officially affiliated with, sponsored by, or endorsed by LPP or TFDP. Partner and creator code orders count once under that offer.',
+            bullet: false,
+          },
+        ]
+      : line('Items under $20 (stickers, bumper stickers, patches, small prints) are excluded from the $3/item pledge.');
+
+    const next = [
       ...items,
       {
         id: 'impact',
         title: 'Charity Impact Pledge',
-        lines: line(
-          eligible
-            ? isTexasSession
-              ? '$3 per qualifying item ($20+) supports reform advocacy: $1.50 to Last Prisoner Project and $1.50 to Texas Fair Defense Project.'
-              : '$3 per qualifying item ($20+) supports Last Prisoner Project.'
-            : 'Items under $20 (stickers, bumper stickers, patches, small prints) are excluded from the $3/item pledge.',
-        ),
+        lines: impactLines,
+        link: {
+          href: `https://${getCheckoutDomain()}/pages/impact`,
+          label: 'Read the full Impact Ledger',
+        },
       },
-      {
+    ];
+
+    if (!hasReturns) {
+      next.push({
         id: 'shipping',
         title: 'Shipping & Returns',
         lines: line(
-          'Made to order and fulfilled via Fourthwall. Standard US shipping rates apply at checkout; free US shipping on orders $150+. Defective prints or quality issues are replaced or refunded.',
+          `Made to order and fulfilled via Fourthwall. US shipping from ${shipping.rate}, delivered in ${shipping.delivery}; free US shipping on orders $150+. Defective prints or quality issues are replaced or refunded.`,
         ),
-      },
-    ];
-  }, [eligible, isTexasSession, product]);
+        link: undefined,
+      });
+    }
+
+    return next;
+  }, [eligible, isTexasSession, product, shipping]);
 
   return (
     <motion.div
@@ -173,21 +238,52 @@ const Sheet: React.FC<{ product: Product; isTexasSession: boolean; onClose: () =
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain md:contents">
         <div className="relative flex flex-col overflow-hidden px-5 pt-3 md:row-span-2 md:min-h-0 md:py-6 md:pr-2 md:pl-8">
-          <Piece key={gallery[photo]} src={gallery[photo]} name={product.name} />
-          {gallery.length > 1 && (
-            <div className="no-scrollbar -mx-5 mt-2 flex shrink-0 gap-1 overflow-x-auto px-5 md:mx-0 md:justify-center md:px-0">
+          {showClip && wornClipUrl ? (
+            <div className="flex aspect-[4/5] max-h-[52dvh] w-full items-center justify-center md:aspect-auto md:max-h-none md:min-h-0 md:flex-1">
+              <video
+                src={wornClipUrl}
+                poster={gallery[photo]}
+                muted
+                loop
+                playsInline
+                autoPlay={!prefersReducedMotion}
+                controls={prefersReducedMotion}
+                preload="none"
+                aria-label={`${product.name} worn preview clip`}
+                className="max-h-full w-auto max-w-full border-[8px] border-[#EFE9DC] bg-[#150C07] object-contain shadow-[8px_14px_24px_rgba(26,13,3,0.48)]"
+              />
+            </div>
+          ) : (
+            <Piece key={gallery[photo]} src={gallery[photo]} name={product.name} />
+          )}
+          {(gallery.length > 1 || wornClipUrl) && (
+            <div className="no-scrollbar -mx-5 mt-2 flex shrink-0 items-center gap-1 overflow-x-auto px-5 md:mx-0 md:justify-center md:px-0">
               {gallery.map((url, i) => (
                 <button
                   key={url}
                   type="button"
-                  onClick={() => setPhoto(i)}
+                  onClick={() => {
+                    setShowClip(false);
+                    setPhoto(i);
+                  }}
                   aria-label={`Photo ${i + 1} of ${gallery.length}`}
-                  aria-pressed={i === photo}
-                  className={`sz-thumb h-[76px] w-[62px] shrink-0 cursor-pointer ${i === photo ? 'is-inked' : ''}`}
+                  aria-pressed={!showClip && i === photo}
+                  className={`sz-thumb h-[76px] w-[62px] shrink-0 cursor-pointer ${!showClip && i === photo ? 'is-inked' : ''}`}
                 >
                   <img src={url} alt="" className="h-full w-full object-contain" />
                 </button>
               ))}
+              {wornClipUrl && (
+                <button
+                  type="button"
+                  onClick={() => setShowClip((v) => !v)}
+                  aria-pressed={showClip}
+                  className={`sz-thumb ml-1 flex h-[76px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 px-2.5 text-[15px] font-semibold ${showClip ? 'is-inked text-[#17130E]' : 'text-[#4A4034] hover:text-[#17130E]'}`}
+                >
+                  <Play className="h-5 w-5" aria-hidden="true" />
+                  <span className="leading-none whitespace-nowrap">{showClip ? 'Photo' : 'Worn'}</span>
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -202,10 +298,28 @@ const Sheet: React.FC<{ product: Product; isTexasSession: boolean; onClose: () =
               {!inStock ? 'Out of stock' : left !== undefined ? `In stock (${left} left)` : 'In stock, made to order'}
             </span>
           </p>
+          <p className="mt-1.5 text-[15px] leading-snug text-[#4A4034]">
+            US shipping from {shipping.rate}, delivered in {shipping.delivery}. {shipping.returnsNote}
+          </p>
           {eligible && (
             <p className="mt-1 text-[15px] text-[#4A4034]">
-              $3 {isTexasSession ? 'LPP / TFDP' : 'LPP'} Pledge{isTexasSession ? ', Texas Session' : ''}
+              $3 {isTexasSession ? 'LPP / TFDP' : 'LPP'} Pledge (full price){isTexasSession ? ', Texas Session' : ''}
             </p>
+          )}
+
+          {cartError && (
+            <div role="alert" className="mt-4 flex items-start gap-2.5 border-2 border-[#8E1B0B] bg-[#F4F0E8]/60 py-1 pl-3 text-[15px] text-[#5E1207]">
+              <AlertCircle className="mt-2.5 h-5 w-5 shrink-0" />
+              <div className="flex-1 py-2">{cartError}</div>
+              <button
+                type="button"
+                onClick={clearError}
+                aria-label="Dismiss error"
+                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           )}
 
           {colors.length > 0 && (
@@ -239,7 +353,7 @@ const Sheet: React.FC<{ product: Product; isTexasSession: boolean; onClose: () =
               <legend className="mb-2 text-[15px]">
                 Size: <strong className="font-semibold">{selectedSize ?? 'pick one'}</strong>
               </legend>
-              <div ref={sizeRef} className="grid grid-cols-[repeat(auto-fill,minmax(68px,1fr))] gap-2">
+              <div ref={sizeRef} className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-2">
                 {sizes.map((size) => {
                   const v = inColor.find((x) => x.attributes?.size?.name === size);
                   const own = v?.unitPrice?.value ?? price;
@@ -258,7 +372,7 @@ const Sheet: React.FC<{ product: Product; isTexasSession: boolean; onClose: () =
                       }`}
                     >
                       {size}
-                      {sizes.length > 1 && <span className="block font-mono text-xs font-medium">{formatMoney(own, currency)}</span>}
+                      {sizes.length > 1 && <span className="block font-mono text-sm font-medium">{formatMoney(own, currency)}</span>}
                     </button>
                   );
                 })}
@@ -301,6 +415,17 @@ const Sheet: React.FC<{ product: Product; isTexasSession: boolean; onClose: () =
                               {l.text}
                             </li>
                           ))}
+                          {n.link && (
+                            <li className="pt-1">
+                              <a
+                                href={n.link.href}
+                                className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline decoration-[#FF5A1F] decoration-2 underline-offset-4"
+                              >
+                                {n.link.label}
+                                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                              </a>
+                            </li>
+                          )}
                         </ul>
                       </motion.div>
                     )}
@@ -309,7 +434,25 @@ const Sheet: React.FC<{ product: Product; isTexasSession: boolean; onClose: () =
               );
             })}
           </div>
-          <p className="mt-4 text-[15px] text-[#4A4034]">Quality Guaranteed. Hosted Checkout by Fourthwall.</p>
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-[15px]">
+            <button
+              type="button"
+              onClick={() => void copyShareLink()}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold underline underline-offset-4 hover:text-[#4A4034]"
+            >
+              {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Link2 className="h-4 w-4" aria-hidden="true" />}
+              {copied ? 'Link copied' : 'Copy link'}
+            </button>
+            <a
+              href={storePageUrl}
+              className="inline-flex min-h-11 items-center gap-1.5 font-semibold underline decoration-[#FF5A1F] decoration-2 underline-offset-4 hover:text-[#4A4034]"
+            >
+              Full product page
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            </a>
+          </div>
+          <p className="mt-2 text-[15px] text-[#4A4034]">Quality Guaranteed. Hosted Checkout by Fourthwall.</p>
         </div>
       </div>
 
@@ -339,7 +482,7 @@ const Sheet: React.FC<{ product: Product; isTexasSession: boolean; onClose: () =
           type="button"
           disabled={!inStock || adding}
           onClick={add}
-          className="min-h-[54px] flex-1 cursor-pointer bg-[#FF5A1F] px-2 text-base font-bold text-[#17130E] transition-colors hover:bg-[#FF713D] disabled:cursor-not-allowed disabled:bg-[#17130E]/15 disabled:text-[#4A4034]"
+          className="min-h-[54px] flex-1 cursor-pointer bg-[#FF5A1F] px-2 font-display text-[19px] font-bold tracking-[0.02em] text-[#17130E] uppercase transition-colors hover:bg-[#FF713D] disabled:cursor-not-allowed disabled:bg-[#17130E]/15 disabled:text-[#4A4034]"
         >
           {!inStock ? 'Sold Out' : adding ? (inCart ? 'Added' : 'Adding...') : needsSize ? 'Pick a size' : `Add to Cart (${formatMoney(price * quantity, currency)})`}
         </button>
@@ -405,12 +548,7 @@ const Piece: React.FC<{ src?: string; name: string }> = ({ src, name }) => {
       className={`sz-piece sz-close aspect-[4/5] max-h-[52dvh] w-full md:aspect-auto md:max-h-none md:min-h-0 md:flex-1 ${held ? 'is-held' : ''} ${near ? 'is-near' : ''}`}
       style={{ '--turn': '-0.8deg' } as React.CSSProperties}
     >
-      {src && (
-        <>
-          <img src={src} alt="" className="sz-shadow" />
-          <img src={src} alt={name} draggable={false} className="sz-face" />
-        </>
-      )}
+      {src && <img src={src} alt={name} draggable={false} className="sz-face" />}
     </button>
   );
 };

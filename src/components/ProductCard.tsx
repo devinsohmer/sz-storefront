@@ -28,6 +28,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, index, isTexa
   const [selectedColor, setSelectedColor] = useState<string | null>(colors[0]?.name ?? null);
   const [picking, setPicking] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [hasHovered, setHasHovered] = useState(false);
   const pieceRef = useRef<HTMLButtonElement>(null);
   const trayRef = useRef<HTMLDivElement>(null);
 
@@ -82,10 +83,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, index, isTexa
     if (!variant || !isVariantInStock(variant) || adding) return;
     setAdding(true);
     try {
-      await addItem(product, variant, 1, { openDrawer: false, isTexasSession });
+      const ok = await addItem(product, variant, 1, { openDrawer: false, isTexasSession });
       setPicking(false);
-      // let the ink land before the cart slides over it
-      setTimeout(openCart, inCart ? 0 : 620);
+      if (ok) {
+        // let the ink land before the cart slides over it
+        setTimeout(openCart, inCart ? 0 : 620);
+      } else {
+        openCart();
+      }
     } finally {
       setAdding(false);
     }
@@ -97,15 +102,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, index, isTexa
         ref={pieceRef}
         type="button"
         onClick={() => onQuickView(product)}
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse' && under) setHasHovered(true);
+        }}
         aria-label={`View details for ${product.name}`}
-        className={`sz-piece aspect-[4/5] w-full cursor-pointer ${under ? 'has-under' : ''}`}
+        className={`sz-piece aspect-[4/5] w-full cursor-pointer ${under && hasHovered ? 'has-under' : ''}`}
         style={{ '--turn': `${TURN[index % TURN.length]}deg` } as React.CSSProperties}
       >
         {faceUp && (
           <>
-            <img src={faceUp} alt="" loading="lazy" decoding="async" className="sz-shadow" />
             <img src={faceUp} alt={product.name} loading="lazy" decoding="async" className="sz-face" />
-            {under && <img src={under} alt="" loading="lazy" decoding="async" className="sz-under" />}
+            {under && hasHovered && <img src={under} alt="" decoding="async" className="sz-under" />}
           </>
         )}
       </button>
@@ -145,10 +152,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, index, isTexa
             <button
               type="button"
               onClick={() => onQuickView(product)}
-              aria-label={`See all ${colors.length} colors`}
               className="h-11 cursor-pointer px-1 text-[15px] underline underline-offset-4"
             >
               +{colors.length - SWATCHES}
+              <span className="sr-only"> more colors</span>
             </button>
           )}
         </div>
@@ -156,23 +163,42 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, index, isTexa
 
       <div className="mt-auto pt-2">
         {picking ? (
-          <div ref={trayRef} role="group" aria-label={`Pick a size for ${product.name}`} className="grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-1.5">
-            {bySize.map(({ size, variant }) => {
-              const ok = isVariantInStock(variant);
-              const own = variant?.unitPrice?.value ?? price;
-              return (
-                <button
-                  key={size}
-                  type="button"
-                  disabled={!ok || adding}
-                  onClick={() => add(variant)}
-                  className="flex h-12 cursor-pointer flex-col items-center justify-center border border-[#17130E] text-[15px] leading-tight font-semibold hover:bg-[#17130E] hover:text-[#F4F0E8] disabled:cursor-not-allowed disabled:line-through disabled:opacity-45"
-                >
-                  {size}
-                  {own !== price && <span className="font-mono text-xs font-medium">{formatMoney(own, currency)}</span>}
-                </button>
-              );
-            })}
+          <div
+            ref={trayRef}
+            role="group"
+            aria-label={`Pick a size for ${product.name}`}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.stopPropagation();
+                setPicking(false);
+              }
+            }}
+          >
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-1.5">
+              {bySize.map(({ size, variant }) => {
+                const ok = isVariantInStock(variant);
+                const own = variant?.unitPrice?.value ?? price;
+                return (
+                  <button
+                    key={size}
+                    type="button"
+                    disabled={!ok || adding}
+                    onClick={() => add(variant)}
+                    className="flex h-12 cursor-pointer flex-col items-center justify-center border border-[#17130E] text-[15px] leading-tight font-semibold hover:bg-[#17130E] hover:text-[#F4F0E8] disabled:cursor-not-allowed disabled:line-through disabled:opacity-45"
+                  >
+                    {size}
+                    {own !== price && <span className="font-mono text-sm font-medium">{formatMoney(own, currency)}</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={() => setPicking(false)}
+              className="mt-1 h-11 cursor-pointer text-[15px] text-[#4A4034] underline underline-offset-4 hover:text-[#17130E]"
+            >
+              Cancel
+            </button>
           </div>
         ) : (
           <button

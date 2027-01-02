@@ -32,6 +32,16 @@ const withToken = (path: string, params: Record<string, string | number> = {}): 
   return url.toString();
 };
 
+export class FourthwallApiError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'FourthwallApiError';
+    this.status = status;
+  }
+}
+
 const apiFetch = async <T>(
   path: string,
   options: RequestInit = {},
@@ -47,7 +57,10 @@ const apiFetch = async <T>(
 
   if (!response.ok) {
     const errText = await response.text().catch(() => '');
-    throw new Error(`Fourthwall API ${response.status}: ${errText || response.statusText}`);
+    throw new FourthwallApiError(
+      response.status,
+      `Fourthwall API ${response.status}: ${errText || response.statusText}`,
+    );
   }
 
   return (await response.json()) as T;
@@ -149,16 +162,80 @@ export const formatMoney = (value: number, currency = 'USD'): string => {
   }
 };
 
+const NAMED_ENTITIES: Record<string, string> = {
+  nbsp: ' ',
+  amp: '&',
+  quot: '"',
+  apos: "'",
+  lt: '<',
+  gt: '>',
+  rsquo: "'",
+  lsquo: "'",
+  ldquo: '"',
+  rdquo: '"',
+  ndash: '-',
+  mdash: ', ',
+  hellip: '...',
+  copy: '\u00a9',
+};
+
 export const stripHtml = (html: string): string => {
   return html
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity: string) => {
+      const lower = entity.toLowerCase();
+      if (lower.startsWith('#x')) {
+        const code = parseInt(lower.slice(2), 16);
+        return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+      }
+      if (lower.startsWith('#')) {
+        const code = parseInt(lower.slice(1), 10);
+        return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+      }
+      return NAMED_ENTITIES[lower] ?? match;
+    })
     .replace(/\u2014/g, ', ')
     .replace(/\s+/g, ' ')
     .trim();
+};
+
+export const getShippingEstimate = (
+  product: Pick<Product, 'slug' | 'name'>,
+): { rate: string; delivery: string; returnsNote: string } => {
+  const label = `${product.slug} ${product.name}`.toLowerCase();
+  const delivery = '5 to 12 business days';
+  if (label.includes('hoodie') || label.includes('crewneck')) {
+    return { rate: '$8.29', delivery, returnsNote: 'Made to order, so no general or size returns.' };
+  }
+  if (label.includes('mug')) {
+    return { rate: '$6.69', delivery, returnsNote: 'Made to order, so no general returns.' };
+  }
+  if (label.includes('poster') || label.includes('print')) {
+    return { rate: '$4.99', delivery, returnsNote: 'Made to order, so no general returns.' };
+  }
+  if (label.includes('tote')) {
+    return { rate: '$4.69', delivery, returnsNote: 'Made to order, so no general returns.' };
+  }
+  if (label.includes('hat') || label.includes('beanie')) {
+    return { rate: '$4.69', delivery, returnsNote: 'Made to order, so no general or size returns.' };
+  }
+  if (label.includes('sticker')) {
+    return { rate: '$4.49', delivery, returnsNote: 'Made to order, so no general returns.' };
+  }
+  return { rate: '$4.29', delivery, returnsNote: 'Made to order, so no general or size returns.' };
+};
+
+export type ProductCategory = 'tees' | 'fleece' | 'headwear' | 'stickers' | 'goods';
+
+export const getProductCategory = (product: Pick<Product, 'slug' | 'name'>): ProductCategory => {
+  const label = `${product.slug} ${product.name}`.toLowerCase();
+  if (label.includes('hoodie') || label.includes('crewneck')) return 'fleece';
+  if (label.includes('hat') || label.includes('beanie')) return 'headwear';
+  if (label.includes('sticker')) return 'stickers';
+  if (label.includes('tote') || label.includes('mug') || label.includes('poster') || label.includes('print')) {
+    return 'goods';
+  }
+  return 'tees';
 };
 
 /** The same words as stripHtml, one entry per paragraph or bullet. */

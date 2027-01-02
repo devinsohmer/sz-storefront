@@ -18,6 +18,8 @@ export const CartDrawer: React.FC = () => {
     subtotal,
     currency,
     qualifyingImpactTotal,
+    lppImpactTotal,
+    tfdpImpactTotal,
     isOpen,
     isMutating,
     error,
@@ -122,12 +124,12 @@ export const CartDrawer: React.FC = () => {
                 <div className="px-5 pt-6">
                   <p className="font-display text-[1.75rem] leading-tight font-bold uppercase">Your cart is empty</p>
                   <p className="mt-2 text-base leading-relaxed">
-                    Pick a piece from the docket to get started. Qualifying items ($20+) pledge $3 to reform advocacy.
+                    Pick a piece from the docket to get started. Full-price qualifying items ($20+) pledge $3 to reform advocacy.
                   </p>
                   <button
                     type="button"
                     onClick={closeCart}
-                    className="mt-5 h-[52px] cursor-pointer bg-[#FF5A1F] px-7 text-base font-bold hover:bg-[#FF713D]"
+                    className="mt-5 h-[54px] cursor-pointer bg-[#FF5A1F] px-7 font-display text-[19px] font-bold tracking-[0.02em] text-[#17130E] uppercase transition-colors hover:bg-[#FF713D]"
                   >
                     Browse Catalog
                   </button>
@@ -171,12 +173,7 @@ export const CartDrawer: React.FC = () => {
                               className="sz-piece h-[104px] w-[84px] shrink-0 max-[359px]:h-[76px] max-[359px]:w-[60px]"
                               style={{ '--turn': `${TURN[i % TURN.length]}deg` } as React.CSSProperties}
                             >
-                              {img && (
-                                <>
-                                  <img src={img} alt="" className="sz-shadow" />
-                                  <img src={img} alt="" className="sz-face" />
-                                </>
-                              )}
+                              {img && <img src={img} alt="" className="sz-face" />}
                             </div>
                             <div className="min-w-0 flex-1 pl-2">
                               <div className="flex items-start justify-between gap-x-3 max-[359px]:flex-wrap">
@@ -238,9 +235,16 @@ export const CartDrawer: React.FC = () => {
             {items.length > 0 && (
               <div className="sz-buybar mx-5 pt-3 pb-[max(14px,env(safe-area-inset-bottom))]">
                 {qualifyingImpactTotal > 0 && (
-                  <p className="flex items-baseline justify-between text-[15px]">
+                  <p className="flex flex-wrap items-baseline justify-between gap-x-2 text-[15px]">
                     <span>Estimated Impact Pledge</span>
-                    <span className="font-mono text-base font-semibold">${qualifyingImpactTotal.toFixed(2)}</span>
+                    <span className="font-mono text-base font-semibold">
+                      ${qualifyingImpactTotal.toFixed(2)}
+                    </span>
+                    {tfdpImpactTotal > 0 && (
+                      <span className="w-full text-right text-[15px] text-[#4A4034]">
+                        ${lppImpactTotal.toFixed(2)} LPP / ${tfdpImpactTotal.toFixed(2)} TFDP
+                      </span>
+                    )}
                   </p>
                 )}
                 <p className="mt-3 flex items-center justify-between pr-3">
@@ -255,7 +259,7 @@ export const CartDrawer: React.FC = () => {
                   type="button"
                   disabled={isMutating || isMockMode || !checkoutUrl}
                   onClick={handleCheckout}
-                  className="mt-3 flex h-14 w-full cursor-pointer items-center justify-center gap-2 bg-[#FF5A1F] text-lg font-bold transition-colors hover:bg-[#FF713D] disabled:cursor-not-allowed disabled:bg-[#17130E]/15 disabled:text-[#4A4034]"
+                  className="mt-3 flex h-[54px] w-full cursor-pointer items-center justify-center gap-2 bg-[#FF5A1F] font-display text-[19px] font-bold tracking-[0.02em] text-[#17130E] uppercase transition-colors hover:bg-[#FF713D] disabled:cursor-not-allowed disabled:bg-[#17130E]/15 disabled:text-[#4A4034]"
                 >
                   {isMockMode ? (
                     'Add Live Token for Checkout'
@@ -266,7 +270,7 @@ export const CartDrawer: React.FC = () => {
                     </>
                   )}
                 </button>
-                <p className="mt-2 text-center text-sm text-[#4A4034]">Hosted securely on {getCheckoutDomain()}</p>
+                <p className="mt-2 text-center text-[15px] text-[#4A4034]">Hosted securely on {getCheckoutDomain()}</p>
               </div>
             )}
             </div>

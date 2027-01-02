@@ -81,20 +81,21 @@ export const Navbar: React.FC<NavbarProps> = ({ onFocusSearch }) => {
       >
         <a
           href="#impact"
-          className="flex h-9 items-center justify-center bg-[#070504] px-3 text-center text-[13px] whitespace-nowrap text-[#C9C1B3] hover:text-[#F4F0E8] min-[380px]:text-sm"
+          className="flex h-9 items-center justify-center bg-[#070504] px-3 text-center text-[15px] whitespace-nowrap text-[#C9C1B3] hover:text-[#F4F0E8]"
         >
-          <span>
-            <strong className="font-semibold text-[#F4F0E8]">$3 / item ($20+)</strong> supports Last Prisoner Project
-            <span className="hidden md:inline">. Texas Session splits $1.50 LPP / $1.50 TFDP.</span>
-            <span className="hidden lg:inline"> Free US shipping $150+.</span>
+          <span className="truncate">
+            <strong className="font-semibold text-[#F4F0E8]">$3/item ($20+)</strong>
+            <span className="hidden min-[380px]:inline"> supports Last Prisoner Project</span>
+            <span className="min-[380px]:hidden"> to Last Prisoner Project</span>
+            <span className="hidden lg:inline">. TX Session splits $1.50/$1.50. Free US ship $150+.</span>
           </span>
         </a>
 
         <div className="relative">
           <div className="sz-strip" aria-hidden="true" />
-          <div className="relative mx-auto flex h-[60px] max-w-7xl items-center justify-between pr-1 pl-4 sm:px-6 lg:px-8">
-            <a href="#top" onClick={() => setMenu(false)} aria-label="Schedule Zero home" className="flex h-11 items-center">
-              <span className="font-display text-[1.25rem] font-bold tracking-[0.02em] whitespace-nowrap uppercase min-[360px]:text-2xl min-[360px]:tracking-[0.03em]">
+          <div className="relative mx-auto flex h-[60px] max-w-7xl items-center justify-between gap-2 pr-1 pl-3 sm:px-6 lg:px-8">
+            <a href="#top" onClick={() => setMenu(false)} aria-label="Schedule Zero home" className="flex h-11 min-w-0 shrink items-center">
+              <span className="font-display text-[1.1875rem] font-bold tracking-[0.02em] whitespace-nowrap uppercase min-[380px]:text-[1.375rem] sm:text-2xl sm:tracking-[0.03em]">
                 Schedule <span className="sz-zero">Zero</span>
               </span>
             </a>
@@ -112,7 +113,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onFocusSearch }) => {
               ))}
             </nav>
 
-            <div className="flex items-center">
+            <div className="flex shrink-0 items-center">
               <button
                 type="button"
                 onClick={() => {
@@ -120,7 +121,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onFocusSearch }) => {
                   onFocusSearch();
                 }}
                 aria-label="Search catalog"
-                className="sz-tap flex h-12 w-11 cursor-pointer items-center justify-center sm:w-12"
+                className="sz-tap flex h-12 w-11 shrink-0 cursor-pointer items-center justify-center sm:w-12"
               >
                 <Search className="h-[22px] w-[22px]" />
               </button>
@@ -131,7 +132,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onFocusSearch }) => {
                   openCart();
                 }}
                 aria-label={`Open cart (${itemCount} items)`}
-                className="sz-tap flex h-12 min-w-12 cursor-pointer items-center justify-center gap-1.5 px-1.5 text-base font-medium"
+                className="sz-tap flex h-12 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1 px-1 text-base font-medium sm:min-w-12 sm:gap-1.5 sm:px-1.5"
               >
                 <ShoppingBag className="h-[22px] w-[22px]" />
                 <span className="hidden lg:inline">Cart</span>
@@ -146,7 +147,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onFocusSearch }) => {
                 aria-label="Toggle menu"
                 aria-expanded={menu}
                 aria-controls="site-menu"
-                className="sz-tap flex h-12 w-11 cursor-pointer items-center justify-center md:hidden"
+                className="sz-tap flex h-12 w-11 shrink-0 cursor-pointer items-center justify-center md:hidden"
               >
                 {menu ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
               </button>
@@ -177,8 +178,24 @@ export const Navbar: React.FC<NavbarProps> = ({ onFocusSearch }) => {
                         <span className={`sz-line ${here === id ? 'is-inked' : ''}`}>{label}</span>
                       </a>
                     ))}
-                    <p className="mt-4 text-[15px] leading-relaxed">
-                      $3 / item ($20+) supports Last Prisoner Project. Texas Session splits $1.50 LPP / $1.50 TFDP.
+                    <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 border-b border-[#17130E]/20 pb-3">
+                      <a
+                        href="https://checkout.schedulezero.store/pages/impact"
+                        onClick={() => setMenu(false)}
+                        className="flex h-11 items-center text-[15px] font-semibold underline decoration-[#FF5A1F] decoration-2 underline-offset-4"
+                      >
+                        Impact Ledger
+                      </a>
+                      <a
+                        href="https://checkout.schedulezero.store/pages/become-a-member"
+                        onClick={() => setMenu(false)}
+                        className="flex h-11 items-center text-[15px] font-semibold underline decoration-[#FF5A1F] decoration-2 underline-offset-4"
+                      >
+                        Become a Member
+                      </a>
+                    </div>
+                    <p className="mt-3 text-[15px] leading-relaxed">
+                      $3 / full-price item ($20+) supports Last Prisoner Project. Texas Session splits $1.50 LPP / $1.50 TFDP.
                     </p>
                     <p className="mt-1.5 text-[15px] font-semibold">Free US shipping $150+</p>
                   </div>

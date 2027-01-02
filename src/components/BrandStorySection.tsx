@@ -32,6 +32,19 @@ const SOCIAL_CHANNELS = [
     url: 'https://www.reddit.com/r/ScheduleZero/',
     note: 'Community discussion inside r/ScheduleZero.',
   },
+  {
+    name: 'Discord',
+    handle: 'discord.gg/4FSM4aUSF3',
+    url: 'https://discord.gg/4FSM4aUSF3',
+    note: 'Drop alerts, bill tracker, and direct community chat.',
+  },
+];
+
+const ALSO_ON = [
+  { name: 'Bluesky', url: 'https://bsky.app/profile/schedulezero.store' },
+  { name: 'X', url: 'https://x.com/Schedule_Zero' },
+  { name: 'Threads', url: 'https://www.threads.net/@schedule.zero' },
+  { name: 'Facebook', url: 'https://www.facebook.com/profile.php?id=1565729006618791' },
 ];
 
 /** Marks its words once they reach the reader, the way you would read a bill with a marker in hand. */
@@ -103,10 +116,22 @@ export const BrandStorySection: React.FC = () => (
         <div className="lg:col-span-6">
           <h2 className="font-display text-[2.75rem] leading-[1.08] font-bold uppercase sm:text-6xl">$3 per qualifying item</h2>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-[#D9D0C1] sm:text-lg">
-            Every item priced $20 or more pledges $3 directly to reform advocacy. Standard catalog pieces go to Last Prisoner
-            Project. Texas Session drops split $1.50 to Last Prisoner Project and $1.50 to Texas Fair Defense Project. Items
-            under $20 (stickers, bumper stickers, patches, and small prints) are excluded.
+            Every full-price item priced $20 or more pledges $3 directly to reform advocacy. Standard catalog pieces go to Last
+            Prisoner Project. Texas Session drops split $1.50 to Last Prisoner Project and $1.50 to Texas Fair Defense Project.
+            Items under $20 (stickers, bumper stickers, patches, and small prints) are excluded.
           </p>
+          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-[#D9D0C1]">
+            Schedule Zero is a for-profit streetwear brand (not a 501(c)(3); purchases are not tax-deductible) and is not
+            officially affiliated with, sponsored by, or endorsed by Last Prisoner Project or Texas Fair Defense Project. All
+            pledges are unrestricted brand donations reported quarterly.
+          </p>
+          <a
+            href="https://checkout.schedulezero.store/pages/impact"
+            className="mt-5 inline-flex min-h-11 items-center gap-1.5 text-base font-semibold text-[#F4F0E8] underline decoration-[#FF5A1F] decoration-2 underline-offset-[5px] hover:text-[#D9D0C1]"
+          >
+            Read the full Impact Ledger
+            <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </a>
         </div>
         <div className="lg:col-span-6">
           <Till />
@@ -121,6 +146,24 @@ export const BrandStorySection: React.FC = () => (
           <p className="mt-5 text-base leading-relaxed text-[#D9D0C1] sm:text-lg">
             Daily dispatches, policy explainers, and new drop previews.
           </p>
+          <div className="mt-6">
+            <p className="text-[15px] text-[#D9D0C1]">Also on</p>
+            <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+              {ALSO_ON.map((s) => (
+                <li key={s.name}>
+                  <a
+                    href={s.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-[#F4F0E8] underline decoration-[#FF5A1F] decoration-2 underline-offset-[5px] hover:text-[#D9D0C1]"
+                  >
+                    {s.name}
+                    <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
         <ul className="sz-drawer lg:col-span-8">
           {SOCIAL_CHANNELS.map((c, i) => (
@@ -169,7 +212,7 @@ const Till: React.FC = () => {
   return (
     <div className="mx-auto -mt-6 max-w-[430px] lg:mt-0">
       <div className="sz-feed">
-        <div ref={paper} className="sz-receipt px-4 pt-7 pb-4 font-mono text-sm sm:px-5 sm:text-[15px] text-[#17130E]">
+        <div ref={paper} className="sz-receipt px-4 pt-7 pb-4 font-mono text-[15px] text-[#17130E] sm:px-5">
           <ul>
             {Array.from({ length: count }, (_, i) => (
               <li key={i} className="flex items-center justify-between gap-2 whitespace-nowrap" style={{ height: LINE }}>
