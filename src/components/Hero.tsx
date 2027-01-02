@@ -8,6 +8,7 @@ import type { Product } from '../types/fourthwall';
 interface HeroProps {
   featuredProduct?: Product | null;
   productCount: number;
+  isLoading?: boolean;
   onInspectProduct: (product: Product) => void;
   /** Told when the page is torn, and when it is put back. */
   onStruck: (struck: boolean) => void;
@@ -26,7 +27,7 @@ const layoutFor = (w: number, h: number, textTop: number): Layout => {
   return { cx: w / 2, cy: 112 + room / 2, mpp: 0.41 / print };
 };
 
-export const Hero: React.FC<HeroProps> = ({ featuredProduct, productCount, onInspectProduct, onStruck }) => {
+export const Hero: React.FC<HeroProps> = ({ featuredProduct, productCount, isLoading = false, onInspectProduct, onStruck }) => {
   const stageRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -36,6 +37,15 @@ export const Hero: React.FC<HeroProps> = ({ featuredProduct, productCount, onIns
   const [phase, setPhase] = useState<Phase>('ready');
   const [live, setLive] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [isTall, setIsTall] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 700 : false));
+
+  useEffect(() => {
+    const mq = matchMedia('(max-width: 699px)');
+    const sync = () => setIsTall(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -44,11 +54,13 @@ export const Hero: React.FC<HeroProps> = ({ featuredProduct, productCount, onIns
     let gone = false;
     let cleanup = () => {};
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setLive(false);
+    setFailed(false);
 
     const boot = async () => {
       try {
         const { Redline } = await import('../redline/engine');
-        const engine = await Redline.create(canvas, stage.clientWidth < 700, ART);
+        const engine = await Redline.create(canvas, isTall, ART);
         if (gone) return engine.destroy();
         engineRef.current = engine;
         const fit = () => {
@@ -94,7 +106,7 @@ export const Hero: React.FC<HeroProps> = ({ featuredProduct, productCount, onIns
       engineRef.current = null;
       cleanup();
     };
-  }, []);
+  }, [isTall]);
 
   const point = (e: React.PointerEvent) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -160,59 +172,61 @@ export const Hero: React.FC<HeroProps> = ({ featuredProduct, productCount, onIns
           ref={textRef}
           className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto w-full max-w-7xl px-4 pb-6 sm:px-6 lg:inset-y-0 lg:flex lg:flex-col lg:justify-center lg:px-8 lg:pt-20 lg:pb-0 [&_a]:pointer-events-auto [&_button]:pointer-events-auto"
         >
-          <div className="flex h-11 items-center lg:order-2 lg:mt-7" aria-live="polite">
-            {open && featuredProduct ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => onInspectProduct(featuredProduct)}
-                  className="group flex h-11 min-w-0 items-center gap-2 text-left text-[15px] font-semibold text-[#F4F0E8]"
-                >
-                  <span className="truncate underline decoration-[#FF5A1F] decoration-2 underline-offset-[5px]">
-                    {featuredProduct.name}
-                  </span>
-                  {price && <span className="font-mono">{formatMoney(price.min, price.currency)}</span>}
-                  <ArrowRight className="h-4 w-4 shrink-0 text-[#FF5A1F] transition-transform group-hover:translate-x-1" />
-                </button>
-                {!failed && (
+          <div className="lg:flex lg:max-w-[54%] lg:flex-col">
+            <div className="flex h-11 items-center lg:mt-7" aria-live="polite">
+              {open && featuredProduct ? (
+                <>
                   <button
                     type="button"
-                    onClick={putBack}
-                    aria-label="Put the page back"
-                    className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center text-[#C9C1B3] hover:text-[#F4F0E8] lg:ml-3"
+                    onClick={() => onInspectProduct(featuredProduct)}
+                    className="group flex h-11 min-w-0 cursor-pointer items-center gap-2 text-left text-[15px] font-semibold text-[#F4F0E8]"
                   >
-                    <RotateCcw className="h-4 w-4" />
+                    <span className="truncate underline decoration-[#FF5A1F] decoration-2 underline-offset-[5px]">
+                      {featuredProduct.name}
+                    </span>
+                    {price && <span className="font-mono">{formatMoney(price.min, price.currency)}</span>}
+                    <ArrowRight className="h-4 w-4 shrink-0 text-[#FF5A1F] transition-transform group-hover:translate-x-1" />
                   </button>
-                )}
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={strike}
-                disabled={!live || phase === 'tearing'}
-                className="flex h-11 items-center gap-2 text-[15px] font-semibold text-[#F4F0E8]"
-              >
-                <span className="underline decoration-[#FF5A1F] decoration-2 underline-offset-[5px]">Strike it</span>
-                <span className="font-normal text-[#C9C1B3]">Drag the marker, or tap here.</span>
-              </button>
-            )}
+                  {!failed && (
+                    <button
+                      type="button"
+                      onClick={putBack}
+                      aria-label="Put the page back"
+                      className="ml-auto flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center text-[#C9C1B3] hover:text-[#F4F0E8] lg:ml-3"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                    </button>
+                  )}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={strike}
+                  disabled={!live || phase === 'tearing'}
+                  className="flex h-11 cursor-pointer items-center gap-2 text-[15px] font-semibold text-[#F4F0E8]"
+                >
+                  <span className="underline decoration-[#FF5A1F] decoration-2 underline-offset-[5px]">Strike it</span>
+                  <span className="font-normal text-[#C9C1B3]">Drag the marker, or tap here.</span>
+                </button>
+              )}
+            </div>
+
+            <h1 className="mt-1 font-display text-[2.5rem] leading-[0.98] font-bold tracking-[-0.01em] text-[#F4F0E8] uppercase sm:text-6xl lg:order-first lg:mt-0 lg:text-[4.25rem] xl:text-[5.25rem]">
+              Streetwear
+              <br />
+              for people who
+              <br />
+              <span className="text-[#FF5A1F]">read the bill.</span>
+            </h1>
+
+            <a
+              href="#catalog"
+              className="group mt-4 inline-flex h-[54px] w-full items-center justify-center gap-2.5 bg-[#FF5A1F] px-7 font-display text-[19px] font-bold tracking-[0.02em] text-[#17130E] uppercase transition-colors hover:bg-[#FF713D] sm:w-auto lg:self-start"
+            >
+              <span>Shop the Docket</span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </a>
           </div>
-
-          <h1 className="mt-1 font-display text-[2.5rem] leading-[0.98] font-bold tracking-[-0.01em] text-[#F4F0E8] uppercase sm:text-6xl lg:order-1 lg:mt-0 lg:text-7xl xl:text-[5.25rem]">
-            Streetwear
-            <br />
-            for people who
-            <br />
-            <span className="text-[#FF5A1F]">read the bill.</span>
-          </h1>
-
-          <a
-            href="#catalog"
-            className="group mt-4 inline-flex h-[52px] w-full items-center justify-center gap-2.5 bg-[#FF5A1F] px-7 font-mono text-sm font-semibold text-[#0A0A0B] uppercase transition-colors hover:bg-[#FF713D] sm:w-auto lg:order-3 lg:self-start"
-          >
-            <span>Shop the Docket</span>
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-          </a>
         </div>
       </div>
 
@@ -220,12 +234,12 @@ export const Hero: React.FC<HeroProps> = ({ featuredProduct, productCount, onIns
         <div className="lg:col-span-7">
           <p className="max-w-xl text-base leading-relaxed text-[#C9C1B3] sm:text-lg">
             Reform apparel, one argument per piece. Heavyweight cuts designed for hearings, streets, and
-            everyday wear. Every qualifying item ($20+) pledges $3 to Last Prisoner Project.
+            everyday wear. Every full-price qualifying item ($20+) pledges $3 to Last Prisoner Project.
           </p>
-          <p className="mt-3 font-mono text-xs text-[#C9C1B3]">Rooted in Peace, United in Reform</p>
+          <p className="mt-3 font-mono text-[15px] text-[#C9C1B3]">Rooted in Peace, United in Reform</p>
           <a
             href="#mission"
-            className="mt-6 inline-flex h-12 items-center gap-2.5 border border-[#4A4038] px-6 font-mono text-sm text-[#F4F0E8] uppercase transition-colors hover:border-[#F4F0E8]"
+            className="mt-6 inline-flex h-12 items-center gap-2.5 border border-[#4A4038] px-6 font-display text-[17px] font-semibold tracking-[0.02em] text-[#F4F0E8] uppercase transition-colors hover:border-[#F4F0E8]"
           >
             <FileText className="h-4 w-4 text-[#FF5A1F]" />
             <span>Read the Mission</span>
@@ -233,12 +247,12 @@ export const Hero: React.FC<HeroProps> = ({ featuredProduct, productCount, onIns
         </div>
         <dl className="grid grid-cols-3 gap-4 font-mono lg:col-span-5">
           {[
-            [productCount > 0 ? productCount : 24, 'Live Pieces'],
+            [isLoading ? '...' : productCount, 'Live Pieces'],
             ['$3 / Item', 'LPP Pledge ($20+)'],
             ['Direct', 'Made to Order'],
           ].map(([value, label]) => (
-            <div key={label} className="flex flex-col-reverse justify-end">
-              <dt className="mt-1 text-xs text-[#C9C1B3]">{label}</dt>
+            <div key={String(label)} className="flex flex-col-reverse justify-end">
+              <dt className="mt-1 font-sans text-[15px] text-[#C9C1B3]">{label}</dt>
               <dd className="text-lg font-semibold text-[#F4F0E8] sm:text-xl">{value}</dd>
             </div>
           ))}

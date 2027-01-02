@@ -13,8 +13,10 @@ const LINKS = [
     ],
   },
   {
-    title: 'Help',
+    title: 'Store & Help',
     links: [
+      ['Impact Ledger', `${STORE}/pages/impact`],
+      ['Become a Member', `${STORE}/pages/become-a-member`],
       ['Returns & FAQ', `${STORE}/pages/returns-faq`],
       ['Contact', `${STORE}/contact`],
       ['Privacy Policy', `${STORE}/pages/privacy-policy`],
@@ -56,13 +58,13 @@ export const Footer: React.FC = () => (
 
       <div className="flex flex-wrap items-center justify-between gap-x-8 border-t border-[#F4F0E8]/20 pt-4 text-[15px] col-span-2 md:col-span-12">
         <a
-          href="mailto:schedulezerostore@gmail.com"
+          href="mailto:hello@schedulezero.store"
           className="flex min-h-11 items-center text-base font-semibold underline decoration-[#FF5A1F] decoration-2 underline-offset-[5px]"
         >
-          schedulezerostore@gmail.com
+          hello@schedulezero.store
         </a>
         <p className="text-[#D9D0C1]">
-          (c) {new Date().getFullYear()} Schedule Zero. Catalog &amp; checkout powered by Fourthwall.
+          {'\u00a9'} {new Date().getFullYear()} Schedule Zero. Catalog &amp; checkout powered by Fourthwall.
         </p>
       </div>
     </div>

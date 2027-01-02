@@ -1,6 +1,11 @@
 import React, { memo, useMemo } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
-import { getProductPriceRange, stripHtml } from '../lib/fourthwall';
+import {
+  getProductCategory,
+  getProductPriceRange,
+  stripHtml,
+  type ProductCategory,
+} from '../lib/fourthwall';
 import type { Collection, Product } from '../types/fourthwall';
 import { ProductCard } from './ProductCard';
 
@@ -13,12 +18,15 @@ interface CatalogSectionProps {
   texasProductIds: Set<string>;
   selectedCollection: string;
   onSelectCollection: (slug: string) => void;
+  selectedCategory: 'all' | ProductCategory;
+  onSelectCategory: (category: 'all' | ProductCategory) => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   sortBy: SortOption;
   onSortChange: (sort: SortOption) => void;
   isLoading: boolean;
   isFilteringCollection: boolean;
+  collectionError: string | null;
   isMockMode: boolean;
   apiError: string | null;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
@@ -27,19 +35,15 @@ interface CatalogSectionProps {
   struck: boolean;
 }
 
-const COLLECTION_PRIORITY = [
-  'the-docket',
-  'rooted-in-peace',
-  'texas-session',
-  't-shirts',
-  'hoodies',
-  'long-sleeve-crewneck-sweatshirts',
-  'long-sleeve-shirts',
-  'hats',
-  'tote-bags',
-  'posters',
-  'stickers',
-  'mugs',
+const CURATED_COLLECTIONS = ['the-docket', 'rooted-in-peace', 'texas-session'];
+
+const CATEGORY_OPTIONS: Array<{ value: 'all' | ProductCategory; label: string }> = [
+  { value: 'all', label: 'All types' },
+  { value: 'tees', label: 'Tees & Long Sleeves' },
+  { value: 'fleece', label: 'Hoodies & Crewnecks' },
+  { value: 'headwear', label: 'Hats & Beanies' },
+  { value: 'stickers', label: 'Stickers' },
+  { value: 'goods', label: 'Totes, Mugs & Prints' },
 ];
 
 const Catalog: React.FC<CatalogSectionProps> = ({
@@ -49,27 +53,25 @@ const Catalog: React.FC<CatalogSectionProps> = ({
   texasProductIds,
   selectedCollection,
   onSelectCollection,
+  selectedCategory,
+  onSelectCategory,
   searchQuery,
   onSearchChange,
   sortBy,
   onSortChange,
   isLoading,
   isFilteringCollection,
+  collectionError,
   isMockMode,
   apiError,
   searchInputRef,
   onQuickView,
   struck,
 }) => {
-  const orderedCollections = useMemo(() => {
-    return [...collections].sort((a, b) => {
-      const ia = COLLECTION_PRIORITY.indexOf(a.slug);
-      const ib = COLLECTION_PRIORITY.indexOf(b.slug);
-      if (ia !== -1 && ib !== -1) return ia - ib;
-      if (ia !== -1) return -1;
-      if (ib !== -1) return 1;
-      return a.name.localeCompare(b.name);
-    });
+  const curatedCollections = useMemo(() => {
+    return CURATED_COLLECTIONS.map((slug) => collections.find((c) => c.slug === slug)).filter(
+      (c): c is Collection => Boolean(c),
+    );
   }, [collections]);
 
   const filteredProducts = useMemo(() => {
@@ -81,6 +83,10 @@ const Catalog: React.FC<CatalogSectionProps> = ({
         const idSet = new Set(ids);
         list = list.filter((p) => idSet.has(p.id));
       }
+    }
+
+    if (selectedCategory !== 'all') {
+      list = list.filter((p) => getProductCategory(p) === selectedCategory);
     }
 
     const q = searchQuery.trim().toLowerCase();
@@ -111,7 +117,7 @@ const Catalog: React.FC<CatalogSectionProps> = ({
     }
 
     return list;
-  }, [collectionProductsMap, products, searchQuery, selectedCollection, sortBy]);
+  }, [collectionProductsMap, products, searchQuery, selectedCategory, selectedCollection, sortBy]);
 
   const chip = (slug: string, label: string) => {
     const active = selectedCollection === slug;
@@ -121,7 +127,7 @@ const Catalog: React.FC<CatalogSectionProps> = ({
         type="button"
         onClick={() => onSelectCollection(slug)}
         aria-pressed={active}
-        className={`sz-swipe h-11 shrink-0 cursor-pointer px-3 text-[15px] font-semibold whitespace-nowrap ${active ? 'is-inked' : 'text-[#4A4034] hover:text-[#17130E]'}`}
+        className={`sz-swipe h-11 shrink-0 cursor-pointer px-2 text-[15px] font-semibold whitespace-nowrap min-[400px]:px-2.5 sm:px-3 ${active ? 'is-inked' : 'text-[#4A4034] hover:text-[#17130E]'}`}
       >
         <span>{label}</span>
       </button>
@@ -129,7 +135,7 @@ const Catalog: React.FC<CatalogSectionProps> = ({
   };
 
   return (
-    <section id="catalog" className="sz-sheet relative scroll-mt-12 pb-16 text-[#17130E] sm:pb-24">
+    <section id="catalog" className="sz-sheet relative scroll-mt-20 pb-16 text-[#17130E] sm:pb-24">
       <div aria-hidden="true" className="sz-torn" />
       <div aria-hidden="true" className={`sz-torn-ink ${struck ? 'opacity-100' : 'opacity-0'}`} />
       <div aria-hidden="true" className="sz-lamp" />
@@ -152,23 +158,38 @@ const Catalog: React.FC<CatalogSectionProps> = ({
           </p>
         )}
 
-        <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-          <div className="no-scrollbar -mx-4 flex items-center overflow-x-auto px-1 sm:-mx-3 sm:px-0 lg:flex-wrap lg:overflow-visible">
+        {collectionError && (
+          <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-3 border-2 border-[#8F1D0C] bg-[#F4F0E8]/60 px-4 py-2.5 text-[15px] text-[#5E1207]">
+            <span>{collectionError}</span>
+            <button
+              type="button"
+              onClick={() => onSelectCollection(selectedCollection)}
+              className="h-11 cursor-pointer font-semibold underline underline-offset-4"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+          <div className="no-scrollbar -mx-2 flex items-center overflow-x-auto px-1 sm:-mx-3 sm:px-0 lg:flex-wrap lg:overflow-visible">
             {chip('all', 'All')}
-            {orderedCollections.map((col) => chip(col.slug, col.name))}
+            {curatedCollections.map((col) => chip(col.slug, col.name))}
           </div>
 
-          <div className="flex shrink-0 items-end gap-5">
-            <div className="relative min-w-0 flex-1 lg:w-48 lg:flex-none">
-              <Search className="pointer-events-none absolute top-1/2 left-0 h-4 w-4 -translate-y-1/2" />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:gap-5">
+            <div className="relative w-full sm:w-44">
+              <Search className="pointer-events-none absolute top-1/2 left-0 h-4 w-4 -translate-y-1/2" aria-hidden="true" />
               <input
                 ref={searchInputRef}
+                id="catalog-search"
+                name="q"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="Search pieces"
                 aria-label="Search pieces"
-                className="h-11 w-full border-b border-[#17130E]/60 bg-transparent pr-10 pl-6 text-base placeholder-[#5C5142] focus:border-[#17130E] focus:outline-none"
+                className={`h-11 w-full border-b border-[#17130E]/60 bg-transparent pl-6 text-base placeholder-[#5C5142] focus:border-[#17130E] ${searchQuery ? 'pr-10' : 'pr-2'}`}
               />
               {searchQuery && (
                 <button
@@ -181,19 +202,40 @@ const Catalog: React.FC<CatalogSectionProps> = ({
                 </button>
               )}
             </div>
-            <div className="relative">
-              <select
-                value={sortBy}
-                onChange={(e) => onSortChange(e.target.value as SortOption)}
-                aria-label="Sort products"
-                className="h-11 w-32 cursor-pointer appearance-none text-ellipsis border-b sm:w-auto border-[#17130E]/60 bg-transparent pr-6 text-base focus:border-[#17130E] focus:outline-none"
-              >
-                <option value="featured">Featured</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-                <option value="newest">Newest</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute top-1/2 right-0 h-4 w-4 -translate-y-1/2" />
+            <div className="grid grid-cols-2 gap-4 sm:flex sm:gap-5">
+              <div className="relative min-w-0">
+                <select
+                  id="catalog-category"
+                  name="category"
+                  value={selectedCategory}
+                  onChange={(e) => onSelectCategory(e.target.value as 'all' | ProductCategory)}
+                  aria-label="Filter by category"
+                  className="h-11 w-full cursor-pointer appearance-none text-ellipsis border-b border-[#17130E]/60 bg-transparent pr-6 text-base focus:border-[#17130E] sm:w-auto"
+                >
+                  {CATEGORY_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute top-1/2 right-0 h-4 w-4 -translate-y-1/2" aria-hidden="true" />
+              </div>
+              <div className="relative min-w-0">
+                <select
+                  id="catalog-sort"
+                  name="sort"
+                  value={sortBy}
+                  onChange={(e) => onSortChange(e.target.value as SortOption)}
+                  aria-label="Sort products"
+                  className="h-11 w-full cursor-pointer appearance-none text-ellipsis border-b border-[#17130E]/60 bg-transparent pr-6 text-base focus:border-[#17130E] sm:w-auto"
+                >
+                  <option value="featured">Featured</option>
+                  <option value="price-asc">Price: Low to High</option>
+                  <option value="price-desc">Price: High to Low</option>
+                  <option value="newest">Newest</option>
+                </select>
+                <ChevronDown className="pointer-events-none absolute top-1/2 right-0 h-4 w-4 -translate-y-1/2" aria-hidden="true" />
+              </div>
             </div>
           </div>
         </div>
@@ -219,6 +261,7 @@ const Catalog: React.FC<CatalogSectionProps> = ({
               onClick={() => {
                 onSearchChange('');
                 onSelectCollection('all');
+                onSelectCategory('all');
               }}
               className="mt-6 h-12 cursor-pointer bg-[#17130E] px-6 text-[15px] font-semibold text-[#F4F0E8]"
             >

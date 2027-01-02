@@ -10,13 +10,13 @@
       // Old links (posts, pins, emails, search results) still point here, so forward them.
       (function () {
         var STORE = 'https://checkout.schedulezero.store';
-        var MOVED = /^\/(products|collections|pages|supporters|contact)(\/|$)/;
+        var MOVED = /^\/(products|collections|pages|supporters|contact|cart|checkout|search)(\/|$)/;
         var l = window.location;
         if (MOVED.test(l.pathname)) l.replace(STORE + l.pathname + l.search + l.hash);
       })();
     </script>
     <style>
-      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0a0a0b; color: #f4f0e8; font-family: 'IBM Plex Mono', monospace; text-align: center; padding: 24px; box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #150c07; color: #f4f0e8; font-family: 'IBM Plex Mono', monospace; text-align: center; padding: 24px; box-sizing: border-box; }
       a { color: #ff5a1f; }
     </style>
   </head>

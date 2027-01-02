@@ -1,6 +1,9 @@
-/* The Redline, for checkout.schedulezero.store. Only what CSS can't do: shadows, torn seams, worn clips, resting off screen. */
+/* The Redline, for checkout.schedulezero.store. Only what CSS can't do: worn clips, torn seams, resting off screen, shared strike state. */
 (function () {
   "use strict";
+  if (document.cookie.indexOf("sz_struck=1") !== -1) {
+    document.documentElement.classList.add("sz-struck");
+  }
   var CLIPS = "https://schedule-zero-media.pages.dev/";
   var CLIP = {
     "strike-the-schedules-tee-2": "strike-reveal.mp4",
@@ -11,26 +14,6 @@
   };
   window.SZ_VIDEO_BASE_URL = CLIPS;
   var all = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-
-  /* The same picture again, black and blurred, lying under the piece. */
-  function shade(img) {
-    if (!img || img.dataset.szShade) return;
-    img.dataset.szShade = "1";
-    var s = img.cloneNode();
-    s.className = "sz-shade";
-    s.alt = "";
-    s.setAttribute("aria-hidden", "true");
-    s.removeAttribute("id");
-    s.removeAttribute("data-testid");
-    s.removeAttribute("fetchpriority");
-    img.parentNode.insertBefore(s, img);
-    /* the theme swaps the picture when a colour is picked */
-    new MutationObserver(function () {
-      ["src", "srcset", "sizes"].forEach(function (a) {
-        if (img.getAttribute(a) !== s.getAttribute(a)) s.setAttribute(a, img.getAttribute(a) || "");
-      });
-    }).observe(img, { attributes: true, attributeFilter: ["src", "srcset"] });
-  }
 
   function clip(tile) {
     var link = tile.querySelector('a[href*="/products/"]');
@@ -69,8 +52,7 @@
   function rest(el, fn) { if (io && el) { watch.set(el, fn); io.observe(el); } }
 
   function dress(root) {
-    all(".product-tile", root).forEach(function (t) { shade(t.querySelector(".tile__item--1")); clip(t); });
-    all(".collections-list__item-image, .gallery__image-object", root).forEach(shade);
+    all(".product-tile", root).forEach(clip);
   }
 
   function seams() {

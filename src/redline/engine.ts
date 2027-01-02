@@ -26,6 +26,8 @@ export class Redline {
   private inkSize: [number, number];
   private grid!: { vao: WebGLVertexArrayObject; n: number };
   private quad!: WebGLVertexArrayObject;
+  private bufs: WebGLBuffer[] = [];
+  private vaos: WebGLVertexArrayObject[] = [];
   private view = [0, 0, 1, 1];
   private lay: Layout = { cx: 0, cy: 0, mpp: 1 };
   private frame = [0, 0, 1, 1];
@@ -46,9 +48,15 @@ export class Redline {
     const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('no webgl2');
     const load = (f: string) => new Promise<HTMLImageElement>((ok, no) => {
-      const i = new Image(); i.onload = () => i.decode().then(() => ok(i), () => ok(i)); i.onerror = no;
+      const i = new Image();
+      let objectUrl = '';
+      const release = () => { if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = ''; } };
+      i.onload = () => i.decode().then(() => { release(); ok(i); }, () => { release(); ok(i); });
+      i.onerror = (e) => { release(); no(e); };
       // through a blob, so the textures count as ours wherever the page is framed
-      fetch(base + f).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(f)))).then((b) => { i.src = URL.createObjectURL(b); }, no);
+      fetch(base + f)
+        .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(f))))
+        .then((b) => { objectUrl = URL.createObjectURL(b); i.src = objectUrl; }, no);
     });
     const k = tall ? 'tall' : 'wide';
     const [a, b, print, fibre, pen] = await Promise.all([`${k}A.webp`, `${k}B.webp`, 'page.webp', 'paper.webp', 'marker.webp'].map(load));
@@ -94,9 +102,14 @@ export class Redline {
 
     const buf = (data: number[], idx?: number[]) => {
       const vao = gl.createVertexArray()!; gl.bindVertexArray(vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+      this.vaos.push(vao);
+      const vb = gl.createBuffer()!; this.bufs.push(vb);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      if (idx) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW); }
+      if (idx) {
+        const ib = gl.createBuffer()!; this.bufs.push(ib);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+      }
       return vao;
     };
     this.quad = buf([-1, -1, 1, -1, -1, 1, 1, 1]);
@@ -126,7 +139,21 @@ export class Redline {
     this.inkT += 9; this.setTear(); this.tearT = 99; this.set('open'); this.wake();
   }
   reset() { this.wipe(); this.touched = true; this.set('ready'); this.wake(); }
-  destroy() { this.dead = true; cancelAnimationFrame(this.raf); }
+  destroy() {
+    this.dead = true;
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    const gl = this.gl;
+    if (gl.isContextLost()) return;
+    for (const tex of Object.values(this.tex)) gl.deleteTexture(tex);
+    gl.deleteFramebuffer(this.inkFbo);
+    for (const prog of Object.values(this.prog)) gl.deleteProgram(prog.p);
+    for (const vao of this.vaos) gl.deleteVertexArray(vao);
+    for (const buf of this.bufs) gl.deleteBuffer(buf);
+    this.tex = {};
+    this.vaos = [];
+    this.bufs = [];
+  }
 
   /* ---------- pointer, in css px ---------- */
   down(x: number, y: number) {
